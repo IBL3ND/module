@@ -3,9 +3,31 @@ description:
  色鸡 可莉插件中心跳转到 Egern  如不生效 清理浏览器缓存即可
 icon: https://iili.io/BDPVJ1I.png
 homepage: https://hub.kelee.one
+header_rewrites:
+  - replace:
+      match: ^https://((pluginhub|hub)\.kelee\.one|surge\.qingr\.moe)/
+      name: Accept-Encoding
+      value: identity
+      type: request
+  - delete:
+      match: https://(pluginhub|hub)\.kelee\.one/(?!.*\.(?:woff2?|ttf|otf|eot|css|js|mjs|png|jpe?g|gif|svg|ico|webp|avif)(?:\?.*)?$)
+      name: If-None-Match
+      type: request
+  - delete:
+      match: https://(pluginhub|hub)\.kelee\.one/(?!.*\.(?:woff2?|ttf|otf|eot|css|js|mjs|png|jpe?g|gif|svg|ico|webp|avif)(?:\?.*)?$)
+      name: If-Modified-Since
+      type: request
+  - delete:
+      match: https://surge\.qingr\.moe/
+      name: If-None-Match
+      type: request
+  - delete:
+      match: https://surge\.qingr\.moe/
+      name: If-Modified-Since
+      type: request
 body_rewrites:
   - response_regex:
-      match: https://(pluginhub|hub)\.kelee\.one/
+      match: https://(pluginhub|hub)\.kelee\.one/(?!.*\.(?:woff2?|ttf|otf|eot|css|js|mjs|png|jpe?g|gif|svg|ico|webp|avif)(?:\?.*)?$)
       find: loon://import\?plugin=
       replace: egern:///modules/new?url=
   - response_regex:
