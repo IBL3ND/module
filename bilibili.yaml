@@ -1,0 +1,283 @@
+# 哔哩哔哩增强
+# 原作者：kokoryh（Sparkle）
+# 来源：https://github.com/kokoryh/Sparkle
+# 由 Surge 模块 bilibili.sgmodule 转换为 Egern YAML 格式
+
+name: 哔哩哔哩增强
+description: 拜托，没有广告的哔哩哔哩真的超酷的
+author: kokoryh
+icon: https://iili.io/KQ4DCGI.png
+homepage: https://github.com/kokoryh/Sparkle
+
+compat_arguments:
+  动态最常访问: auto
+  创作中心: 'false'
+  显示消息栏: 'true'
+  显示动态栏: 'true'
+  过滤置顶评论广告: 'true'
+  优化评论区加载: bilibili.request
+  空降助手: bilibili.airborne
+  空降助手域名: bsb.prts.cc
+  空降助手策略: DIRECT
+  优化CDN: bilibili.cdn
+  自定义CDN: upos-sz-mirrorcos.bilivideo.com
+  屏蔽P2P: DEST-PORT
+  日志等级: '4'
+
+compat_arguments_schema:
+  动态最常访问:
+    description: auto 仅当列表中存在直播状态时显示；show 始终显示；hide 始终隐藏
+    default_value: auto
+    options:
+      - auto
+      - show
+      - hide
+  创作中心:
+    description: 我的页面创作中心入口，关闭为隐藏、开启为显示
+    default_value: 'false'
+    options:
+      - 'true'
+      - 'false'
+  显示消息栏:
+    description: 底部栏的消息入口，开启显示、关闭隐藏（原版模块强制隐藏）
+    default_value: 'true'
+    options:
+      - 'true'
+      - 'false'
+  显示动态栏:
+    description: 底部栏的动态入口，开启显示、关闭隐藏
+    default_value: 'true'
+    options:
+      - 'true'
+      - 'false'
+  过滤置顶评论广告:
+    description: 过滤评论区置顶的广告评论
+    default_value: 'true'
+    options:
+      - 'true'
+      - 'false'
+  优化评论区加载:
+    description: 默认开启，配置为 # 时关闭
+    default_value: bilibili.request
+  空降助手:
+    description: 默认开启，配置为 # 时关闭
+    default_value: bilibili.airborne
+  空降助手域名:
+    description: 空降助手（SponsorBlock）服务器域名
+    default_value: bsb.prts.cc
+  空降助手策略:
+    description: 空降助手域名走的策略，默认直连，建议配置为代理策略
+    default_value: DIRECT
+  优化CDN:
+    description: 默认开启，配置为 # 时关闭；海外用户请修改自定义CDN或关闭本项
+    default_value: bilibili.cdn
+  自定义CDN:
+    description: upos-sz-mirrorcos.bilivideo.com（腾讯云）；upos-sz-mirrorali.bilivideo.com（阿里云）；upos-sz-mirrorcosov.bilivideo.com（腾讯云海外）；upos-sz-mirroraliov.bilivideo.com（阿里云海外）
+    default_value: upos-sz-mirrorcos.bilivideo.com
+  屏蔽P2P:
+    description: 默认开启，配置为 # 时关闭
+    default_value: DEST-PORT
+  日志等级:
+    description: 1 DEBUG；2 INFO；3 WARN；4 ERROR；5 OFF
+    default_value: '4'
+    options:
+      - '1'
+      - '2'
+      - '3'
+      - '4'
+      - '5'
+
+rules:
+  - domain:
+      match: "{{{空降助手域名}}}"
+      policy: "{{{空降助手策略}}}"
+  - domain:
+      match: dns.google
+      policy: REJECT
+  - domain:
+      match: api.biliapi.com
+      policy: REJECT
+  - domain:
+      match: app.biliapi.com
+      policy: REJECT
+  - domain:
+      match: api.biliapi.net
+      policy: REJECT
+  - domain:
+      match: app.biliapi.net
+      policy: REJECT
+  - and:
+      match:
+        - domain_suffix:
+            match: chat.bilibili.com
+        - or:
+            match:
+              - domain_keyword:
+                  match: stun
+              - domain_keyword:
+                  match: tracker
+              - domain_keyword:
+                  match: p2p
+      policy: REJECT
+  - dest_port:
+      match: '4480'
+      policy: REJECT
+  - dest_port:
+      match: '4483'
+      policy: REJECT
+  - dest_port:
+      match: '9102'
+      policy: REJECT
+
+rewrites:
+  - match: '^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/list\?'
+    actions:
+      - respond:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body: '{"code":0,"message":"OK","ttl":1,"data":{"max_time":0,"min_interval":31536000,"pull_interval":31536000,"keep_ids":[],"show":[],"list":[{}],"splash_request_id":""}}'
+  - match: '^https:\/\/ap[ip]\.bilibili\.com\/x\/(?:resource\/(?:top\/activity|patch\/tab(?:\/v2)?)|v2\/search\/square|vip\/ads\/materials)\?'
+    actions:
+      - respond:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body: '{"code":-404,"message":"-404","ttl":1,"data":null}'
+  - match: '^https:\/\/api\.bilibili\.com\/pgc\/activity\/deliver\/material\/receive\?'
+    actions:
+      - respond:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body: '{"code":0,"data":{"closeType":"close_win","container":[],"showTime":""},"message":"success"}'
+  - match: '^https:\/\/api\.live\.bilibili\.com\/xlive\/e-commerce-interface\/v1\/ecommerce-user\/get_shopping_info\?'
+    actions:
+      - respond:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body: '{}'
+  - match: '^https:\/\/line3-h5-mobile-api\.biligame\.com\/game\/live\/large_card_material\?'
+    actions:
+      - respond:
+          status: 200
+          headers:
+            Content-Type: application/json
+          body: '{"code":0,"message":"success"}'
+
+body_rewrites:
+  - response_jq:
+      match: '^http:\/\/[^?]+\/resolve\?host=(?:ap[ip]\.bilibili\.com|grpc\.biliapi\.net|api\.live\.bilibili\.com)'
+      filter: '.dns[]? |= (.ips = [] | .ttl = 86400)'
+  - response_jq:
+      match: '^https:\/\/api\.live\.bilibili\.com\/xlive\/open-interface\/v2\/tracker\/conf\?'
+      filter: '.data.domains = ["wss://tracker.chat.bilibili.com"]'
+  - response_jq:
+      match: '^https:\/\/api\.bilibili\.com\/x\/pd-proxy\/tracker\?'
+      filter: '.data[][]? = "stun.chat.bilibili.com:3478"'
+  - response_jq:
+      match: '^https:\/\/api\.bilibili\.com\/pgc\/view\/v2\/app\/season\?'
+      filter: 'del(.data.payment)'
+  - response_jq:
+      match: '^https:\/\/api\.bilibili\.com\/pgc\/page\/channel\?'
+      filter: '.data.modules |= map(select(.type != "TIP") | if .type == "BANNER" then .module_data.items |= map(select(.url | startswith("https://www.bilibili.com/blackboard/era/") | not)) else . end)'
+
+map_locals:
+  - match: '^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.interface\.v1\.Teenagers\/ModeStatus$'
+    status_code: 200
+    headers:
+      Content-Type: application/grpc
+      grpc-status: '0'
+    body: AAAAABMKEQgCEgl0ZWVuYWdlcnMgAioA
+    binary: true
+  - match: '^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.interface\.v1\.Search\/DefaultWords$'
+    status_code: 200
+    headers:
+      Content-Type: application/grpc
+      grpc-status: '0'
+    body: AAAAACEaHeaQnOe0ouinhumikeOAgeeVquWJp+aIlnVw5Li7KAE=
+    binary: true
+  - match: '^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.(?:view\.v1\.View\/TFInfo|viewunite\.v1\.View\/(?:PlayPause|ViewEndPage))$'
+    status_code: 200
+    headers:
+      Content-Type: application/grpc
+      grpc-status: '0'
+    body: AAAAAAA=
+    binary: true
+
+scriptings:
+  - http_request:
+      name: "{{{优化评论区加载}}}"
+      match: '^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(?:app\.viewunite\.v1\.View\/View|main\.community\.reply\.v1\.Reply\/MainList)$'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/bilibili.protobuf.request.js
+      env:
+        _compat.$argument: '{"purifyComment":{{{过滤置顶评论广告}}},"optimizeCdn":"{{{优化CDN}}}","cdnHost":"{{{自定义CDN}}}","logLevel":"{{{日志等级}}}"}'
+      body_required: true
+      binary_body: true
+      max_size: 20971520
+      timeout: 10
+  - http_request:
+      name: "{{{空降助手}}}"
+      match: '^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(?:community\.service\.dm\.v1\.DM\/DmSegMobile|app\.view(?:unite)?\.v1\.View\/ViewProgress)$'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/bilibili.protobuf.request.js
+      env:
+        _compat.$argument: '{"sponsorBlockHost":"{{{空降助手域名}}}","logLevel":"{{{日志等级}}}"}'
+      body_required: true
+      binary_body: true
+      max_size: 20971520
+      timeout: 10
+  - http_response:
+      name: bilibili.skin
+      match: '^https:\/\/app\.bilibili\.com\/x\/resource\/show\/skin\?'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/bili-suit-diy.js
+      body_required: true
+      max_size: 20971520
+  - http_response:
+      name: bilibili.json
+      match: '^https:\/\/app\.bilibili\.com\/x\/(?:resource\/show\/tab\/v2|v2\/(?:splash\/(?:show|event\/list2)|feed\/index(?:\/story)?|account\/(?:mine(?:\/ipad)?|myinfo)))\?'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/bilibili.json.js
+      env:
+        _compat.$argument: '{"showCreatorHub":{{{创作中心}}},"showMessages":{{{显示消息栏}}},"showDynamic":{{{显示动态栏}}},"optimizeCdn":"{{{优化CDN}}}","cdnHost":"{{{自定义CDN}}}","logLevel":"{{{日志等级}}}"}'
+      body_required: true
+      max_size: 20971520
+  - http_response:
+      name: bilibili.live
+      match: '^https:\/\/api\.live\.bilibili\.com\/xlive\/(?:app-interface\/v2\/index\/feed|app-room\/v1\/index\/getInfoBy(?:Room|User))\?'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/bilibili.json.js
+      body_required: true
+      max_size: 20971520
+  - http_response:
+      name: bilibili.webpage
+      match: '^https:\/\/www\.bilibili\.com\/blackboard\/era\/[^?]+\.html\?'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/webpage.bilibili.js
+      body_required: true
+      max_size: 20971520
+  - http_response:
+      name: bilibili.protobuf
+      match: '^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(?:app\.(?:show\.v1\.Popular\/Index|dynamic\.v2\.Dynamic\/DynAll|view(?:unite)?\.v1\.View\/(?:View|ViewProgress|RelatesFeed|AIRelateAsync)|playurl\.v1\.PlayURL\/PlayView|playerunite\.v1\.Player\/PlayViewUnite)|polymer\.app\.search\.v1\.Search\/SearchAll|community\.service\.dm\.v1\.DM\/DmView|main\.community\.reply\.v1\.Reply\/MainList|pgc\.gateway\.player\.v2\.PlayURL\/PlayView)$'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/bilibili.protobuf.response.js
+      env:
+        _compat.$argument: '{"displayUpList":"{{{动态最常访问}}}","purifyComment":{{{过滤置顶评论广告}}},"sponsorBlock":"{{{空降助手}}}","optimizeCdn":"{{{优化CDN}}}","cdnHost":"{{{自定义CDN}}}","logLevel":"{{{日志等级}}}"}'
+      body_required: true
+      binary_body: true
+      max_size: 20971520
+  - http_response:
+      name: "{{{优化CDN}}}"
+      match: '^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.app\.(?:dynamic\.v2\.Dynamic\/Dyn(?:AllPersonal|Video(?:Personal))|interface\.v1\.History\/CursorV2)$'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/bilibili.protobuf.response.js
+      env:
+        _compat.$argument: '{"cdnHost":"{{{自定义CDN}}}","logLevel":"{{{日志等级}}}"}'
+      body_required: true
+      binary_body: true
+      max_size: 20971520
+
+mitm:
+  hostnames:
+    includes:
+      - grpc.biliapi.net
+      - app.bilibili.com
+      - api.bilibili.com
+      - api.live.bilibili.com
+      - www.bilibili.com
+      - line3-h5-mobile-api.biligame.com
