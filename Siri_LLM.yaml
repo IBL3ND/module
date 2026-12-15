@@ -4,7 +4,7 @@
 # 由 Loon 模块 Siri.LLM.lpx 转换为 Egern YAML 格式；四条脚本均为改版（relay 增加 Responses 流式接口），托管于 IBL3ND/js
 
 name: Siri 大模型
-description: '把 Siri 的通用问答和画图改成用你自己的大模型，写作工具和视觉智能也一并接管，每一项都能单独开关。支持 Grok / Claude / GPT / Gemini / DeepSeek 和 OpenAI 兼容中转（含 Responses 流式接口，如 Jarvis），设置面板里还能添加自己的服务商。密钥和模型名可以在插件参数里填，也可以在设置面板里改：iOS 设置 > 千问 > 反馈与申诉。'
+description: '把 Siri 的通用问答和画图改成用你自己的大模型，写作工具和视觉智能也一并接管，每一项都能单独开关。支持 Grok / Claude / GPT / Gemini / DeepSeek 和 OpenAI 兼容中转（含 Responses 流式接口，如 Jarvis），设置面板里还能添加自己的服务商。密钥和模型名可以在插件参数里填，也可以在设置面板里改：iOS 设置 > 千问 > 反馈与申诉。注意：Siri 对话要转交千问，必须开启「始终显示请求」（iOS 设置 > Apple 智能与 Siri > 回应 > 始终显示请求），不开 Siri 只会走百度搜索；触发说法是「问千问，……」。'
 author: baby
 homepage: https://github.com/githubdulong/Script/tree/master/BabyBackup/siri-llm
 icon: https://raw.githubusercontent.com/githubdulong/Script/master/BabyBackup/icons/siri-llm.png
