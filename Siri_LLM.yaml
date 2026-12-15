@@ -1,0 +1,233 @@
+# Siri 大模型
+# 原作者：baby（githubdulong/Script）
+# 来源：https://github.com/githubdulong/Script/tree/master/BabyBackup/siri-llm
+# 由 Loon 模块 Siri.LLM.lpx 转换为 Egern YAML 格式；四条脚本均为改版（relay 增加 Responses 流式接口），托管于 IBL3ND/js
+
+name: Siri 大模型
+description: '把 Siri 的通用问答和画图改成用你自己的大模型，写作工具和视觉智能也一并接管，每一项都能单独开关。支持 Grok / Claude / GPT / Gemini / DeepSeek 和 OpenAI 兼容中转（含 Responses 流式接口，如 Jarvis），设置面板里还能添加自己的服务商。密钥和模型名可以在插件参数里填，也可以在设置面板里改：iOS 设置 > 千问 > 反馈与申诉。'
+author: baby
+homepage: https://github.com/githubdulong/Script/tree/master/BabyBackup/siri-llm
+icon: https://raw.githubusercontent.com/githubdulong/Script/master/BabyBackup/icons/siri-llm.png
+
+compat_arguments:
+  Provider: 'grok'
+  GrokKey: ''
+  GrokModel: 'grok-4'
+  ClaudeKey: ''
+  ClaudeModel: 'claude-sonnet-5-5'
+  OpenAIKey: ''
+  OpenAIModel: 'gpt-5'
+  GeminiKey: ''
+  GeminiModel: 'gemini-2.5-flash'
+  DeepSeekKey: ''
+  DeepSeekModel: 'deepseek-chat'
+  RelayURL: ''
+  RelayKey: ''
+  RelayModel: ''
+  RelayFormat: 'openai'
+  ImageProvider: ''
+  ImageModel: ''
+  SystemPrompt: ''
+  ComposePrompt: ''
+  VisionPrompt: ''
+  MaxTokens: ''
+  Timeout: '60'
+  Policy: ''
+  AccountText: '{model} · {balance}'
+  EnableChat: '1'
+  EnableCompose: '1'
+  EnableVision: '1'
+  EnableAccount: '1'
+  LogLevel: 'WARN'
+
+compat_arguments_schema:
+  Provider:
+    name: '[对话] 现在用哪一家'
+    description: 'grok: Grok（xAI）；claude: Claude（Anthropic）；openai: GPT（OpenAI）；gemini: Gemini（Google）；deepseek: DeepSeek；relay: 普通中转（OpenAI 兼容）；想换一家，只改这一项。'
+    default_value: 'grok'
+    options:
+      - 'grok'
+      - 'claude'
+      - 'openai'
+      - 'gemini'
+      - 'deepseek'
+      - 'relay'
+  GrokKey:
+    name: '[Grok] 密钥'
+    description: '在官方开发者平台创建，网页版的订阅登录不能用。'
+    default_value: ''
+  GrokModel:
+    name: '[Grok] 模型名称'
+    description: '改成你的账号能用的模型。'
+    default_value: 'grok-4'
+  ClaudeKey:
+    name: '[Claude] 密钥'
+    description: '在官方开发者平台创建，网页版的订阅登录不能用。'
+    default_value: ''
+  ClaudeModel:
+    name: '[Claude] 模型名称'
+    description: '改成你的账号能用的模型。'
+    default_value: 'claude-sonnet-5-5'
+  OpenAIKey:
+    name: '[GPT] 密钥'
+    description: '在官方开发者平台创建，网页版的订阅登录不能用。'
+    default_value: ''
+  OpenAIModel:
+    name: '[GPT] 模型名称'
+    description: '改成你的账号能用的模型。'
+    default_value: 'gpt-5'
+  GeminiKey:
+    name: '[Gemini] 密钥'
+    description: '在官方开发者平台创建，网页版的订阅登录不能用。'
+    default_value: ''
+  GeminiModel:
+    name: '[Gemini] 模型名称'
+    description: '改成你的账号能用的模型。'
+    default_value: 'gemini-2.5-flash'
+  DeepSeekKey:
+    name: '[DeepSeek] 密钥'
+    description: '在官方开发者平台创建，网页版的订阅登录不能用。'
+    default_value: ''
+  DeepSeekModel:
+    name: '[DeepSeek] 模型名称'
+    description: '改成你的账号能用的模型。'
+    default_value: 'deepseek-chat'
+  RelayURL:
+    name: '[中转] 地址'
+    description: '写到 /v1 为止，例如 https://example.com/v1。只写域名时会自动补上 /v1。'
+    default_value: ''
+  RelayKey:
+    name: '[中转] 密钥'
+    description: '自己搭的中转不需要密钥时可以留空。'
+    default_value: ''
+  RelayModel:
+    name: '[中转] 模型名称'
+    description: '按中转给的名称填写，必填。'
+    default_value: ''
+  RelayFormat:
+    name: '[中转] 接口格式'
+    description: 'openai: OpenAI 格式（绝大多数中转）；anthropic: Claude 格式；responses: OpenAI Responses 格式（Jarvis 等只支持 Responses 流式接口的中转选它）；不确定就保持 openai。'
+    default_value: 'openai'
+    options:
+      - 'openai'
+      - 'anthropic'
+      - 'responses'
+  ImageProvider:
+    name: '[画图] 用哪一家画图'
+    description: 'grok；openai；gemini；relay: 用上面中转的地址和密钥；留空表示不画图。密钥用上面对应那一家的。对话模型需要支持工具调用。'
+    default_value: ''
+  ImageModel:
+    name: '[画图] 模型名称'
+    description: '留空用默认。用 relay 画图时必填。'
+    default_value: ''
+  SystemPrompt:
+    name: '[通用] 系统提示词'
+    description: '留空用内置的。里面不要出现英文双引号。'
+    default_value: ''
+  ComposePrompt:
+    name: '[创作] 系统提示词'
+    description: '写作工具里的「撰写」用。留空用内置的。里面不要出现英文双引号。输出格式的要求（正文加三条修改建议）会自动附在后面，不用写。'
+    default_value: ''
+  VisionPrompt:
+    name: '[视觉智能] 系统提示词'
+    description: '相机识图用。留空用内置的。里面不要出现英文双引号。'
+    default_value: ''
+  MaxTokens:
+    name: '[通用] 回答最多多少 token'
+    description: '留空由服务商决定（Claude 默认 4096）。'
+    default_value: ''
+  Timeout:
+    name: '[通用] 最多等多少秒'
+    description: '要等模型写完才会显示，画图更慢。范围 10 到 110，默认 60。'
+    default_value: '60'
+  Policy:
+    name: '[通用] 请求模型时走哪个策略'
+    description: '留空按你的规则自动选。连不上时，填你的代理策略组名称。'
+    default_value: ''
+  AccountText:
+    name: '[设置页] 账号名处显示的文字'
+    description: '可以用：{provider} 服务商、{model} 模型名、{balance} 余额。用「 · 」隔开成几段，哪一段的内容是空的，这一段就不显示。目前只有 DeepSeek 能查余额。'
+    default_value: '{model} · {balance}'
+  EnableChat:
+    name: '[接管] Siri 对话'
+    description: '1: 用你的模型回答（默认）；0: 原样交给千问'
+    default_value: '1'
+    options:
+      - '1'
+      - '0'
+  EnableCompose:
+    name: '[接管] 写作工具里的「撰写」'
+    description: '1: 用你的模型来写（默认）；0: 原样交给千问'
+    default_value: '1'
+    options:
+      - '1'
+      - '0'
+  EnableVision:
+    name: '[接管] 视觉智能（相机识图）'
+    description: '1: 用你的模型识图（默认），模型必须能识图；0: 原样交给千问'
+    default_value: '1'
+    options:
+      - '1'
+      - '0'
+  EnableAccount:
+    name: '[接管] 设置页里的账号名'
+    description: '1: 显示「模型名 · 余额」（默认）；0: 显示千问原来的账号'
+    default_value: '1'
+    options:
+      - '1'
+      - '0'
+  LogLevel:
+    name: '[调试] 日志等级'
+    description: 'OFF: 关闭；ERROR: 只记录错误；WARN: 警告及以上（默认）；INFO: 信息及以上；DEBUG: 调试；ALL: 全部'
+    default_value: 'WARN'
+    options:
+      - 'WARN'
+      - 'OFF'
+      - 'ERROR'
+      - 'INFO'
+      - 'DEBUG'
+      - 'ALL'
+
+scriptings:
+  - http_request:
+      name: 'Siri 对话'
+      match: '^https:\/\/prod-yabuli\.qianwen\.com\/v1\/sessions\/responses(?:\?.*)?$'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/SiriLLM.request.js
+      env:
+        _compat.$argument: 'Provider="{{{Provider}}}"&GrokKey="{{{GrokKey}}}"&GrokModel="{{{GrokModel}}}"&ClaudeKey="{{{ClaudeKey}}}"&ClaudeModel="{{{ClaudeModel}}}"&OpenAIKey="{{{OpenAIKey}}}"&OpenAIModel="{{{OpenAIModel}}}"&GeminiKey="{{{GeminiKey}}}"&GeminiModel="{{{GeminiModel}}}"&DeepSeekKey="{{{DeepSeekKey}}}"&DeepSeekModel="{{{DeepSeekModel}}}"&RelayURL="{{{RelayURL}}}"&RelayKey="{{{RelayKey}}}"&RelayModel="{{{RelayModel}}}"&RelayFormat="{{{RelayFormat}}}"&ImageProvider="{{{ImageProvider}}}"&ImageModel="{{{ImageModel}}}"&SystemPrompt="{{{SystemPrompt}}}"&ComposePrompt="{{{ComposePrompt}}}"&VisionPrompt="{{{VisionPrompt}}}"&MaxTokens="{{{MaxTokens}}}"&Timeout="{{{Timeout}}}"&Policy="{{{Policy}}}"&AccountText="{{{AccountText}}}"&EnableChat="{{{EnableChat}}}"&EnableCompose="{{{EnableCompose}}}"&EnableVision="{{{EnableVision}}}"&EnableAccount="{{{EnableAccount}}}"&LogLevel="{{{LogLevel}}}"'
+      body_required: true
+      max_size: 20971520
+      timeout: 120
+  - http_request:
+      name: '账号名'
+      match: '^https:\/\/oauth2-open\.qianwen\.com\/gateway\/oauth2\/me(?:\?.*)?$'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/SiriLLM.account.js
+      env:
+        _compat.$argument: 'Provider="{{{Provider}}}"&GrokKey="{{{GrokKey}}}"&GrokModel="{{{GrokModel}}}"&ClaudeKey="{{{ClaudeKey}}}"&ClaudeModel="{{{ClaudeModel}}}"&OpenAIKey="{{{OpenAIKey}}}"&OpenAIModel="{{{OpenAIModel}}}"&GeminiKey="{{{GeminiKey}}}"&GeminiModel="{{{GeminiModel}}}"&DeepSeekKey="{{{DeepSeekKey}}}"&DeepSeekModel="{{{DeepSeekModel}}}"&RelayURL="{{{RelayURL}}}"&RelayKey="{{{RelayKey}}}"&RelayModel="{{{RelayModel}}}"&RelayFormat="{{{RelayFormat}}}"&ImageProvider="{{{ImageProvider}}}"&ImageModel="{{{ImageModel}}}"&SystemPrompt="{{{SystemPrompt}}}"&ComposePrompt="{{{ComposePrompt}}}"&VisionPrompt="{{{VisionPrompt}}}"&MaxTokens="{{{MaxTokens}}}"&Timeout="{{{Timeout}}}"&Policy="{{{Policy}}}"&AccountText="{{{AccountText}}}"&EnableChat="{{{EnableChat}}}"&EnableCompose="{{{EnableCompose}}}"&EnableVision="{{{EnableVision}}}"&EnableAccount="{{{EnableAccount}}}"&LogLevel="{{{LogLevel}}}"'
+      max_size: 20971520
+      timeout: 30
+  - http_request:
+      name: '本地图片'
+      match: '^https:\/\/yabuli-sh-prod\.oss-cn-shanghai\.aliyuncs\.com\/yabuli\/image-generation\/prod\/final\/siri-llm\/[0-9a-f]+\.(?:png|jpg|webp)(?:\?.*)?$'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/SiriLLM.image.js
+      env:
+        _compat.$argument: 'LogLevel="{{{LogLevel}}}"'
+      binary_body: true
+      max_size: 20971520
+      timeout: 30
+  - http_request:
+      name: '设置面板'
+      match: '^https:\/\/oauth2-open\.qianwen\.com(?:\/gateway\/oauth\/banned(?:\?.*)?|\/siri-llm\/.*)$'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/SiriLLM.web.js
+      env:
+        _compat.$argument: 'Provider="{{{Provider}}}"&GrokKey="{{{GrokKey}}}"&GrokModel="{{{GrokModel}}}"&ClaudeKey="{{{ClaudeKey}}}"&ClaudeModel="{{{ClaudeModel}}}"&OpenAIKey="{{{OpenAIKey}}}"&OpenAIModel="{{{OpenAIModel}}}"&GeminiKey="{{{GeminiKey}}}"&GeminiModel="{{{GeminiModel}}}"&DeepSeekKey="{{{DeepSeekKey}}}"&DeepSeekModel="{{{DeepSeekModel}}}"&RelayURL="{{{RelayURL}}}"&RelayKey="{{{RelayKey}}}"&RelayModel="{{{RelayModel}}}"&RelayFormat="{{{RelayFormat}}}"&ImageProvider="{{{ImageProvider}}}"&ImageModel="{{{ImageModel}}}"&SystemPrompt="{{{SystemPrompt}}}"&ComposePrompt="{{{ComposePrompt}}}"&VisionPrompt="{{{VisionPrompt}}}"&MaxTokens="{{{MaxTokens}}}"&Timeout="{{{Timeout}}}"&Policy="{{{Policy}}}"&AccountText="{{{AccountText}}}"&EnableChat="{{{EnableChat}}}"&EnableCompose="{{{EnableCompose}}}"&EnableVision="{{{EnableVision}}}"&EnableAccount="{{{EnableAccount}}}"&LogLevel="{{{LogLevel}}}"'
+      body_required: true
+      max_size: 20971520
+      timeout: 70
+
+mitm:
+  hostnames:
+    includes:
+      - prod-yabuli.qianwen.com
+      - oauth2-open.qianwen.com
+      - yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com
