@@ -1,0 +1,53 @@
+name: 拼多多打卡
+icon: https://iili.io/o52Mdge.png
+description: 自动获取 CK，每天定时自动完成百亿补贴会员打卡。导入后打开拼多多 App 进百亿补贴会员打卡页一次自动抓登录凭证，之后无需再管；CK 失效会通知重新打开一次。原脚本 ZenmoFeiShi/Qx pdddk.js v1.0.0，适配 Egern。
+author: ZenMoFiShi（Egern 适配 iBL3ND）
+compat_arguments:
+  获取CK: 'true'
+  自动签到: 'true'
+  签到小时: '8'
+  签到分钟: '0'
+compat_arguments_schema:
+  获取CK:
+    name: 获取CK
+    description: 开启后打开拼多多时自动抓取并保存登录凭证；抓到后可关闭
+    default_value: 'true'
+    options:
+      - 'true'
+      - 'false'
+  自动签到:
+    name: 自动签到
+    description: 开启后每天按下方签到时间自动打卡；关闭则定时任务不执行
+    default_value: 'true'
+    options:
+      - 'true'
+      - 'false'
+  签到小时:
+    name: 签到小时
+    description: 每天几点签到，填 0-23 的数字，默认 8
+    default_value: '8'
+  签到分钟:
+    name: 签到分钟
+    description: 每天几分签到，填 0-59 的数字，默认 0（即 08:00）
+    default_value: '0'
+scriptings:
+  - http_request:
+      name: 拼多多抓取CK
+      match: '^https:\/\/(?:m\.pinduoduo\.net|api\.pinduoduo\.com\/api|mobile\.yangkeduo\.com)\/'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/PDD_CheckIn.js
+      timeout: 10
+      env:
+        PDD_CAPTURE: '{{{获取CK}}}'
+  - schedule:
+      name: 拼多多打卡
+      cron: '{{{签到分钟}}} {{{签到小时}}} * * *'
+      script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/PDD_CheckIn.js
+      timeout: 60
+      env:
+        PDD_SIGN: '{{{自动签到}}}'
+mitm:
+  hostnames:
+    includes:
+      - m.pinduoduo.net
+      - api.pinduoduo.com
+      - mobile.yangkeduo.com
