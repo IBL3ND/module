@@ -1,10 +1,11 @@
 name: 拼多多打卡
 icon: https://iili.io/o52Mdge.png
-description: 自动获取 CK，每天定时自动完成百亿补贴会员打卡。导入后打开拼多多 App 进百亿补贴会员打卡页一次自动抓登录凭证，之后无需再管；CK 失效会通知重新打开一次。原脚本 ZenmoFeiShi/Qx pdddk.js v1.0.0，适配 Egern。
+description: 自动获取 CK，每天定时自动完成百亿补贴会员打卡和消费券点亮。导入后打开拼多多 App 进百亿补贴会员打卡页一次自动抓登录凭证，再进一次百亿补贴消费券页抓点亮入口参数，之后无需再管；CK 失效会通知重新打开一次。原脚本 ZenmoFeiShi/Qx pdddk.js v1.2.0，适配 Egern。
 author: ZenMoFiShi（Egern 适配 iBL3ND）
 compat_arguments:
   获取CK: 'true'
   自动签到: 'true'
+  消费券点亮: 'true'
   签到小时: '8'
   签到分钟: '0'
 compat_arguments_schema:
@@ -17,7 +18,14 @@ compat_arguments_schema:
       - 'false'
   自动签到:
     name: 自动签到
-    description: 开启后每天按下方签到时间自动打卡；关闭则定时任务不执行
+    description: 开启后每天按下方签到时间自动打卡；关闭则只做消费券点亮
+    default_value: 'true'
+    options:
+      - 'true'
+      - 'false'
+  消费券点亮:
+    name: 消费券点亮
+    description: 开启后打卡后自动做浏览任务点亮百亿补贴消费券；需先打开一次百亿补贴消费券页抓入口参数
     default_value: 'true'
     options:
       - 'true'
@@ -42,9 +50,10 @@ scriptings:
       name: 拼多多打卡
       cron: '{{{签到分钟}}} {{{签到小时}}} * * *'
       script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/PDD_CheckIn.js
-      timeout: 60
+      timeout: 180
       env:
         PDD_SIGN: '{{{自动签到}}}'
+        PDD_LIGHT: '{{{消费券点亮}}}'
 mitm:
   hostnames:
     includes:
