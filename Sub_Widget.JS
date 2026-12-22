@@ -33,6 +33,7 @@
  * - 大尺寸 (systemLarge)：自动显示 5 条
  * - 最多支持 5 个机场 中小尺寸展示受限 大尺寸显示五个 需要显示多条 可以在组件页面右上角 重新添加组件就可以了 祝您使用愉快！
  * - 加了缓存机制 如果数据存在且距离上次请求未超过 1 小时，则直接返回缓存结果，不再发起网络请求，避免风控 导致机场主拉黑
+ * - 今日/本月已用：本地记录每日用量快照推算（首次安装从 0 开始统计，之后逐日准确；本月按重置日算周期，没填重置日按自然月）
  */
 
 export default async function (ctx) {
@@ -162,7 +163,7 @@ async function fetchInfo(ctx, slot) {
  if (cache) {
   try {
    const parsed = JSON.parse(cache);
-   if (Date.now() - parsed.time < CACHE_TIME) {
+   if (Date.now() - parsed.time < CACHE_TIME && parsed.data.todayUsed !== undefined) {
   return {
     ...parsed.data,
     name: slot.name,
@@ -188,6 +189,7 @@ async function fetchInfo(ctx, slot) {
       const totalBytes = info.total || 0;
       const percent = totalBytes > 0 ? (used / totalBytes) * 100 : 0;
 
+      const hist = await updateHistory(ctx, slot, used);
       const result = {
         error: null,
         used,
@@ -195,6 +197,9 @@ async function fetchInfo(ctx, slot) {
         percent,
         expire: info.expire || null,
         remainDays: slot.resetDay ? getRemainingDays(slot.resetDay) : null,
+        todayUsed: hist.todayUsed,
+        monthUsed: hist.monthUsed,
+        points: hist.points,
       };
 
       await ctx.storage.set(cacheKey, JSON.stringify({
@@ -217,7 +222,7 @@ async function fetchInfo(ctx, slot) {
 }
 
 function buildCard(result, colors, ctx, isMediumThree) {
- const { name, error, used, totalBytes, percent, expire, remainDays } = result;
+ const { name, error, used, totalBytes, percent, expire, remainDays, todayUsed, monthUsed, points } = result;
 
  let statusColor = colors.accentGreen;
  if (error) statusColor = colors.accentRed;
@@ -282,6 +287,13 @@ function buildCard(result, colors, ctx, isMediumThree) {
     children: [
      { type: "image", src: "sf-symbol:circle.fill", width: 6, height: 6, color: statusColor },
      { type: "text", text: name, font: { size: "caption2", weight: "semibold" }, textColor: colors.textPrimary, flex: 1 },
+     ...(ctx.widgetFamily === "systemSmall" ? [] : [
+       { type: "spacer" },
+       ...(todayUsed > 0 ? [{ type: "text", text: `今日 ${formatBytes(todayUsed)}`, font: { size: "caption2", weight: "medium" }, textColor: colors.textTertiary }] : []),
+       { type: "spacer" },
+       ...(monthUsed > 0 ? [{ type: "text", text: `本月 ${formatBytes(monthUsed)}`, font: { size: "caption2", weight: "medium" }, textColor: colors.textTertiary }] : []),
+       { type: "spacer" },
+     ]),
      { type: "text", text: `${Math.round(progressPercent)}%`, font: { size: "caption2", weight: "bold" }, textColor: statusColor },
     ],
    },
@@ -312,6 +324,72 @@ function buildCard(result, colors, ctx, isMediumThree) {
    },
   ],
  };
+}
+
+function dayKey(d) {
+ return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+async function updateHistory(ctx, slot, used) {
+ const key = `sub_hist_${slot.url}`;
+ let hist = { snaps: {}, points: [] };
+ try {
+  const raw = await ctx.storage.get(key);
+  if (raw) hist = JSON.parse(raw);
+ } catch {}
+ if (!hist.snaps) hist.snaps = {};
+ if (!Array.isArray(hist.points)) hist.points = [];
+
+ const now = new Date();
+ const today = dayKey(now);
+ if (!hist.snaps[today]) hist.snaps[today] = { first: used, last: used };
+ else hist.snaps[today].last = used;
+
+ hist.points.push(used);
+ if (hist.points.length > 48) hist.points = hist.points.slice(-48);
+
+ const cutoff = dayKey(new Date(now.getTime() - 62 * 86400000));
+ for (const k of Object.keys(hist.snaps)) if (k < cutoff) delete hist.snaps[k];
+
+ const yesterday = dayKey(new Date(now.getTime() - 86400000));
+ const todayBase = hist.snaps[yesterday] ? hist.snaps[yesterday].last : hist.snaps[today].first;
+ const todayUsed = used >= todayBase ? used - todayBase : used;
+
+ let cycleStart;
+ if (slot.resetDay) {
+  const maxDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const safeDay = Math.min(slot.resetDay, maxDay);
+  cycleStart = now.getDate() >= safeDay
+   ? dayKey(new Date(now.getFullYear(), now.getMonth(), safeDay))
+   : dayKey(new Date(now.getFullYear(), now.getMonth() - 1, Math.min(slot.resetDay, new Date(now.getFullYear(), now.getMonth(), 0).getDate())));
+ } else {
+  cycleStart = dayKey(new Date(now.getFullYear(), now.getMonth(), 1));
+ }
+ const days = Object.keys(hist.snaps).sort();
+ let monthBase = null;
+ for (const k of days) {
+  if (k < cycleStart) monthBase = hist.snaps[k].last;
+  else if (monthBase === null) monthBase = hist.snaps[k].first;
+ }
+ if (monthBase === null) monthBase = used;
+ const monthUsed = used >= monthBase ? used - monthBase : used;
+
+ try { await ctx.storage.set(key, JSON.stringify(hist)); } catch {}
+ return { todayUsed, monthUsed, points: hist.points };
+}
+
+function sparkline(points) {
+ const pts = Array.isArray(points) && points.length ? points : [0, 0];
+ const w = 120, h = 14, pad = 2;
+ const min = Math.min(...pts), max = Math.max(...pts);
+ const range = max - min || 1;
+ const coords = pts.map((v, i) => {
+  const x = pts.length === 1 ? w / 2 : pad + (i * (w - pad * 2)) / (pts.length - 1);
+  const y = h - pad - ((v - min) / range) * (h - pad * 2);
+  return `${x.toFixed(1)},${y.toFixed(1)}`;
+ }).join(" ");
+ const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'><polyline points='${coords}' fill='none' stroke='%23FF3B30' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'/></svg>`;
+ return `data:image/svg+xml;utf8,${svg}`;
 }
 
 const UA_LIST = [
