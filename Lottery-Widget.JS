@@ -147,10 +147,12 @@ export default async function(ctx) {
     minScale: opts.minScale || 0.6
   });
 
+  const isSmall = ctx.widgetFamily === 'systemSmall';
   const totalBalls = data?.openCodeArr?.length || 0;
-  const ballSize = totalBalls > 7 ? 36 : 40;
-  const ballGap = totalBalls > 7 ? 6 : 8;
-  const fontSize = totalBalls > 7 ? 15 : 17;
+  // 小尺寸内宽约 142pt：球改 30pt 两行排（每行最多 4 个），3 个球时放大到 36pt 一行
+  const ballSize = isSmall ? (totalBalls <= 3 ? 36 : 30) : (totalBalls > 7 ? 36 : 40);
+  const ballGap = isSmall ? 6 : (totalBalls > 7 ? 6 : 8);
+  const fontSize = isSmall ? (totalBalls <= 3 ? 16 : 14) : (totalBalls > 7 ? 15 : 17);
 
   // 球配色（照抄节日倒计时胶囊配方）：低 alpha 底 + 同色系深浅自适应文字，不用白字
   const getBallColors = (color) => {
@@ -200,24 +202,27 @@ export default async function(ctx) {
     gap: 6,
     children: [
       text(`〔${data?.lotteryName || displayName}〕`, {
-        size: 16,
+        size: isSmall ? 13 : 16,
         weight: 'semibold',
         color: C.title
       }),
       text(`第${issueNum}期`, {
-        size: 16,
+        size: isSmall ? 13 : 16,
         weight: 'medium',
         color: C.text
       }),
-      { type: 'spacer' },
-      text(data?.dateStr || '', {
-        size: 14,
-        color: C.date
-      }),
-      text(data?.weekDay || '', {
-        size: 14,
-        color: C.date
-      })
+      // 小尺寸放不下日期，只留名称和期号
+      ...(isSmall ? [] : [
+        { type: 'spacer' },
+        text(data?.dateStr || '', {
+          size: 14,
+          color: C.date
+        }),
+        text(data?.weekDay || '', {
+          size: 14,
+          color: C.date
+        })
+      ])
     ]
   };
 
@@ -241,6 +246,24 @@ export default async function(ctx) {
     gap: ballGap,
     children: balls
   };
+
+  // 小尺寸球分行：每行最多 4 个（3 个球时一行），行间 6pt
+  const ballsRows = (() => {
+    if (!isSmall) return [ballsRow];
+    const perRow = balls.length <= 3 ? balls.length : 4;
+    const rows = [];
+    for (let i = 0; i < balls.length; i += perRow) {
+      rows.push({
+        type: 'stack',
+        direction: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: ballGap,
+        children: balls.slice(i, i + perRow)
+      });
+    }
+    return rows;
+  })();
 
   const bottomRow = {
     type: 'stack',
@@ -305,15 +328,29 @@ export default async function(ctx) {
     ...extra,
   });
 
-  if (ctx.widgetFamily === 'systemSmall') {
+  if (isSmall) {
+    const hasData = data && data.openCodeArr && data.openCodeArr.length > 0;
     return buildWidget({
-      padding: 14,
-      gap: 8,
-      children: [
+      padding: 12,
+      gap: 6,
+      children: hasData ? [
         header,
-        { type: 'spacer', length: 6 },
-        data && data.openCodeArr ? ballsRow : content
-      ]
+        { type: 'spacer', flex: 1 },
+        ...ballsRows.flatMap((row, i) => i === 0 ? [row] : [{ type: 'spacer', length: 6 }, row]),
+        { type: 'spacer', flex: 1 },
+        {
+          type: 'stack',
+          direction: 'row',
+          alignItems: 'center',
+          gap: 4,
+          children: [
+            text('奖池', { size: 11, color: C.sub }),
+            text(data?.poolText || '0', { size: 12, color: C.pool, weight: 'semibold' }),
+            { type: 'spacer' },
+            text(data?.officeTime ? `${data.officeTime}开奖` : '', { size: 11, color: C.sub })
+          ]
+        }
+      ] : [header, content]
     });
   }
 
