@@ -254,6 +254,9 @@ function buildCard(result, colors, ctx, isMediumThree) {
  const progressPercent = Math.min(Math.max(percent, 0), 100);
  const usedStr = formatBytes(used);
  const totalStr = formatBytes(totalBytes);
+ const usageText = ctx.widgetFamily === "systemSmall" && usedStr.slice(-2) === totalStr.slice(-2)
+  ? `${usedStr.slice(0, -2)}-${totalStr}`
+  : `${usedStr}-${totalStr}`;
  const remainStr = formatBytes(totalBytes - used);
 
  let expireText = "";
@@ -313,7 +316,7 @@ function buildCard(result, colors, ctx, isMediumThree) {
     alignItems: "center",
     gap: 5,
     children: [
-     { type: "text", text: `${usedStr}/${totalStr}`, font: { size: "caption2", weight: "medium" }, textColor: colors.textSecondary },
+     { type: "text", text: usageText, font: { size: "caption2", weight: "medium" }, textColor: colors.textSecondary },
      { type: "spacer" },
      ...(ctx.widgetFamily === "systemSmall" ? [] : [
        { type: "text", text: expireText, font: { size: "caption2", weight: "medium" }, textColor: colors.textTertiary },
