@@ -13,6 +13,16 @@ compat_arguments:
   jumpAhead: 'true'
   blockStore: 'true'
   nativeDownload: 'true'
+  chipSubsHide: 'true'
+  chipSubsText: ''
+  chipMusicHide: 'true'
+  chipMusicText: ''
+  chipLiveHide: 'true'
+  chipLiveText: ''
+  chipPodcastHide: 'true'
+  chipPodcastText: ''
+  chipMoreHide: 'true'
+  chipMoreText: ''
 compat_arguments_schema:
   屏蔽上传按钮:
     name: 隐藏「上传」入口
@@ -77,6 +87,61 @@ compat_arguments_schema:
     options:
     - 'true'
     - 'false'
+  chipSubsHide:
+    name: 隐藏「订阅」标签
+    description: 隐藏顶部标签栏中的「订阅」
+    default_value: 'true'
+    options:
+    - 'true'
+    - 'false'
+  chipSubsText:
+    name: 「订阅」自定义文字
+    description: 留空保持原文，填写后替换「订阅」显示文字
+    default_value: ''
+  chipMusicHide:
+    name: 隐藏「音乐」标签
+    description: 隐藏顶部标签栏中的「音乐」
+    default_value: 'true'
+    options:
+    - 'true'
+    - 'false'
+  chipMusicText:
+    name: 「音乐」自定义文字
+    description: 留空保持原文，填写后替换「音乐」显示文字
+    default_value: ''
+  chipLiveHide:
+    name: 隐藏「直播」标签
+    description: 隐藏顶部标签栏中的「直播」
+    default_value: 'true'
+    options:
+    - 'true'
+    - 'false'
+  chipLiveText:
+    name: 「直播」自定义文字
+    description: 留空保持原文，填写后替换「直播」显示文字
+    default_value: ''
+  chipPodcastHide:
+    name: 隐藏「播客」标签
+    description: 隐藏顶部标签栏中的「播客」
+    default_value: 'true'
+    options:
+    - 'true'
+    - 'false'
+  chipPodcastText:
+    name: 「播客」自定义文字
+    description: 留空保持原文，填写后替换「播客」显示文字
+    default_value: ''
+  chipMoreHide:
+    name: 隐藏「更多」标签
+    description: 隐藏顶部标签栏中的「更多」
+    default_value: 'true'
+    options:
+    - 'true'
+    - 'false'
+  chipMoreText:
+    name: 「更多」自定义文字
+    description: 留空保持原文，填写后替换「更多」显示文字
+    default_value: ''
 dns: {}
 rules:
 - and:
@@ -209,6 +274,15 @@ scriptings:
     script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/YT-CC-ASR-Auto.js
     max_size: -1
     body_required: true
+- http_response:
+    name: youtube.chip.custom
+    match: ^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(?:browse|guide)(?:\?.*)?$
+    script_url: https://raw.githubusercontent.com/IBL3ND/js/refs/heads/main/youtube-chip.js
+    env:
+      _compat.$argument: '{"subs":{"hide":{{{chipSubsHide}}},"text":"{{{chipSubsText}}}"},"music":{"hide":{{{chipMusicHide}}},"text":"{{{chipMusicText}}}"},"live":{"hide":{{{chipLiveHide}}},"text":"{{{chipLiveText}}}"},"podcast":{"hide":{{{chipPodcastHide}}},"text":"{{{chipPodcastText}}}"},"more":{"hide":{{{chipMoreHide}}},"text":"{{{chipMoreText}}}"}}'
+    max_size: -1
+    body_required: true
+    binary_body: true
 mitm:
   hostnames:
     includes:
