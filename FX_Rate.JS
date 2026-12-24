@@ -45,7 +45,7 @@ const NAMES = {
 };
 
 const FLAG_FILES = { USD: "United_States", EUR: "European_Union", GBP: "United_Kingdom", AUD: "Australia", CAD: "Canada", CHF: "Switzerland", AED: "United_Arab_Emirates", MYR: "Malasya", CNY: "China", HKD: "Hong_Kong", JPY: "Japan", KRW: "South_Korea", THB: "Thailand", SGD: "Singapore", NZD: "New_Zealand", TWD: "Taiwan", MOP: "Macao", PHP: "Philippines", IDR: "Indonesia", VND: "Vietnam", INR: "India", RUB: "Russia", TRY: "Turkey", BRL: "Brazil", MXN: "Mexico", ZAR: "South_Africa", PLN: "Republic_Of_Poland", SEK: "Sweden", NOK: "Norway", DKK: "Denmark", CZK: "Czech_Republic", HUF: "Hungary", ILS: "Israel", SAR: "Saudi_Arabia", QAR: "Qatar", KWD: "Kuwait", BHD: "Bahrain", OMR: "Oman", EGP: "Egypt", NGN: "Nigeria", KES: "Kenya", MAD: "Morocco", ARS: "Argentina", CLP: "Chile", COP: "Colombia", PEN: "Peru", UAH: "Ukraine", RON: "Romania", BGN: "Bulgaria", ISK: "Iceland", PKR: "Pakistan", BDT: "Bangladesh", LKR: "Sri_Lanka", NPR: "Nepal", MMK: "Myanmar", KHR: "Cambodia", LAK: "Laos", BND: "Brunei", FJD: "Fiji", PGK: "Papua_New_Guinea", UYU: "Uruguay", PYG: "Paraguay", BOB: "Bolivia", GTQ: "Guatemala", DOP: "Dominican_Republic", JMD: "Jamaica", TTD: "Trinidad_And_Tobago", BSD: "Bahamas", GHS: "Ghana", ZMW: "Zambia", UGX: "Uganda", TZS: "Tanzania", AOA: "Angola", MZN: "Mozambique", ETB: "Ethiopia", DZD: "Algeria", TND: "Tunisia", LYD: "Libya", IQD: "Iraq", IRR: "Iran", JOD: "Jordan", LBP: "Lebanon", SYP: "Syria", YER: "Yemen", AFN: "Afghanistan", KZT: "Kazakhstan", UZS: "Uzbekistn", AZN: "Azerbaijan", GEL: "Georgia", AMD: "Armenia", BYN: "Belarus", MDL: "Moldova", RSD: "Serbia", MKD: "Republic_Of_Macedonia", ALL: "Albania", BAM: "Bosnia_And_Herzegovina", MNT: "Mongolia", BTN: "Bhutan", MVR: "Maldives", SCR: "Seychelles", MUR: "Mauritius", BWP: "Botswana", NAD: "Namibia", SZL: "Swaziland", MWK: "Malawi", RWF: "Rwanda", BIF: "Burundi", DJF: "Djibouti", SOS: "Somalia", SDG: "Sudan", SSP: "South_Sudan", CDF: "Democratic_Republic_Of_Congo", GMD: "Gambia", GNF: "Guinea", LRD: "Liberia", CVE: "Cape_Verde", KMF: "Comoros", MGA: "Madagascar", TOP: "Tonga", WST: "Samoa", VUV: "Vanuatu", SBD: "Solomon_Islands", SRD: "Suriname", GYD: "Guyana", BZD: "Belize", HNL: "Honduras", NIO: "Nicaragua", CRC: "Costa_Rica", PAB: "Panama", CUP: "Cuba", HTG: "Haiti", AWG: "Aruba", FKP: "Falkland_Islands", GIP: "Gibraltar", KGS: "Kyrgyzstan", TJS: "Tajikistan", TMT: "Turkmenistan", KPW: "North_Korea", IMP: "Isle_Of_Man", JEP: "Jersey" };
-const FLAG_BASE = "https://raw.githubusercontent.com/Semporia/Hand-Painted-icon/master/Rounded_Rectangle/";
+const FLAG_PACK = "https://raw.githubusercontent.com/IBL3ND/module/refs/heads/main/FX_Flags.json";
 
 const FLAG_SPECIAL = { EUR: "🇪🇺", XAF: "🌍", XOF: "🌍", XPF: "🌏", XCD: "🌎", GGP: "🇬🇬", IMP: "🇮🇲", JEP: "🇯🇪" };
 
@@ -133,21 +133,25 @@ export default async function (ctx) {
   }
 
   const flagSrc = {};
-  await Promise.all(list.map(async (code) => {
-    const file = FLAG_FILES[code];
-    if (!file) return;
+  const missing = [];
+  list.forEach((code) => {
+    if (!FLAG_FILES[code]) return;
+    const cached = safeCtx.storage && safeCtx.storage.get("flag_" + code);
+    if (cached) flagSrc[code] = cached;
+    else missing.push(code);
+  });
+  if (missing.length) {
     try {
-      const cached = safeCtx.storage && safeCtx.storage.get("flag_" + file);
-      if (cached) { flagSrc[code] = cached; return; }
-      const resp = await safeCtx.http.get(FLAG_BASE + file + ".png", { timeout: 8000 });
-      const buf = new Uint8Array(await resp.arrayBuffer());
-      let bin = "";
-      for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
-      const uri = "data:image/png;base64," + btoa(bin);
-      flagSrc[code] = uri;
-      if (safeCtx.storage) safeCtx.storage.set("flag_" + file, uri);
+      const resp = await safeCtx.http.get(FLAG_PACK, { timeout: 15000 });
+      const pack = await resp.json();
+      missing.forEach((code) => {
+        if (pack[code]) {
+          flagSrc[code] = pack[code];
+          if (safeCtx.storage) safeCtx.storage.set("flag_" + code, pack[code]);
+        }
+      });
     } catch (e) {}
-  }));
+  }
 
   function cell(code) {
     const name = NAMES[code] || code;
