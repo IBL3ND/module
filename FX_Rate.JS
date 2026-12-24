@@ -1,415 +1,197 @@
 /** 汇率看板
- * 样式：WIDGET_STYLE=glass（默认透明）| classic（经典纯色）
+ * 模块设置可选国家地区货币（全世界 166 种，填货币代码逗号分隔，如 USD,EUR,GBP）
+ * 基准货币默认 CNY，金额默认 100（显示 100 外币 = 多少基准货币）
+ * 样式：WIDGET_STYLE=classic（默认白卡）| glass（透明）
 */
 
-function getStyleMode(ctx) {
-  const v = String((ctx.env && ctx.env.WIDGET_STYLE) || 'glass').trim().toLowerCase();
-  return v === 'classic' ? 'classic' : 'glass';
-}
+const NAMES = {
+  USD: "美元", EUR: "欧元", GBP: "英镑", AUD: "澳大利亚元", CAD: "加拿大元",
+  CHF: "瑞士法郎", AED: "阿联酋迪拉姆", MYR: "马来西亚林吉特", CNY: "人民币",
+  HKD: "港币", JPY: "日元", KRW: "韩元", THB: "泰铢", SGD: "新加坡元",
+  NZD: "新西兰元", TWD: "新台币", MOP: "澳门元", PHP: "菲律宾比索",
+  IDR: "印度尼西亚卢比", VND: "越南盾", INR: "印度卢比", RUB: "俄罗斯卢布",
+  TRY: "土耳其里拉", BRL: "巴西雷亚尔", MXN: "墨西哥比索", ZAR: "南非兰特",
+  PLN: "波兰兹罗提", SEK: "瑞典克朗", NOK: "挪威克朗", DKK: "丹麦克朗",
+  CZK: "捷克克朗", HUF: "匈牙利福林", ILS: "以色列谢克尔", SAR: "沙特里亚尔",
+  QAR: "卡塔尔里亚尔", KWD: "科威特第纳尔", BHD: "巴林第纳尔", OMR: "阿曼里亚尔",
+  EGP: "埃及镑", NGN: "尼日利亚奈拉", KES: "肯尼亚先令", MAD: "摩洛哥迪拉姆",
+  ARS: "阿根廷比索", CLP: "智利比索", COP: "哥伦比亚比索", PEN: "秘鲁索尔",
+  UAH: "乌克兰格里夫纳", RON: "罗马尼亚列伊", BGN: "保加利亚列弗", HRK: "克罗地亚库纳",
+  ISK: "冰岛克朗", PKR: "巴基斯坦卢比", BDT: "孟加拉塔卡", LKR: "斯里兰卡卢比",
+  NPR: "尼泊尔卢比", MMK: "缅甸缅元", KHR: "柬埔寨瑞尔", LAK: "老挝基普",
+  BND: "文莱元", FJD: "斐济元", PGK: "巴布亚新几内亚基那", UYU: "乌拉圭比索",
+  PYG: "巴拉圭瓜拉尼", BOB: "玻利维亚诺", GTQ: "危地马拉格查尔", DOP: "多米尼加比索",
+  JMD: "牙买加元", TTD: "特立尼达和多巴哥元", BBD: "巴巴多斯元", BSD: "巴哈马元",
+  XAF: "中非法郎", XOF: "西非法郎", XPF: "太平洋法郎", XCD: "东加勒比元",
+  GHS: "加纳塞地", ZMW: "赞比亚克瓦查", UGX: "乌干达先令", TZS: "坦桑尼亚先令",
+  AOA: "安哥拉宽扎", MZN: "莫桑比克梅蒂卡尔", ETB: "埃塞俄比亚比尔", DZD: "阿尔及利亚第纳尔",
+  TND: "突尼斯第纳尔", LYD: "利比亚第纳尔", IQD: "伊拉克第纳尔", IRR: "伊朗里亚尔",
+  JOD: "约旦第纳尔", LBP: "黎巴嫩镑", SYP: "叙利亚镑", YER: "也门里亚尔",
+  AFN: "阿富汗尼", KZT: "哈萨克斯坦坚戈", UZS: "乌兹别克斯坦索姆", AZN: "阿塞拜疆马纳特",
+  GEL: "格鲁吉亚拉里", AMD: "亚美尼亚德拉姆", BYN: "白俄罗斯卢布", MDL: "摩尔多瓦列伊",
+  RSD: "塞尔维亚第纳尔", MKD: "北马其顿第纳尔", ALL: "阿尔巴尼亚列克", BAM: "波黑可兑换马克",
+  MNT: "蒙古图格里克", BTN: "不丹努扎姆", MVR: "马尔代夫拉菲亚", SCR: "塞舌尔卢比",
+  MUR: "毛里求斯卢比", BWP: "博茨瓦纳普拉", NAD: "纳米比亚元", SZL: "斯威士兰里兰吉尼",
+  LSL: "莱索托洛蒂", MWK: "马拉维克瓦查", RWF: "卢旺达法郎", BIF: "布隆迪法郎",
+  DJF: "吉布提法郎", ERN: "厄立特里亚纳克法", SOS: "索马里先令", SDG: "苏丹镑",
+  SSP: "南苏丹镑", CDF: "刚果法郎", GMD: "冈比亚达拉西", GNF: "几内亚法郎",
+  LRD: "利比里亚元", SLL: "塞拉利昂利昂", MRU: "毛里塔尼亚乌吉亚", CVE: "佛得角埃斯库多",
+  STN: "圣多美多布拉", KMF: "科摩罗法郎", MGA: "马达加斯加阿里亚里", TOP: "汤加潘加",
+  WST: "萨摩亚塔拉", VUV: "瓦努阿图瓦图", SBD: "所罗门群岛元", SRD: "苏里南元",
+  GYD: "圭亚那元", BZD: "伯利兹元", HNL: "洪都拉斯伦皮拉", NIO: "尼加拉瓜科多巴",
+  CRC: "哥斯达黎加科朗", PAB: "巴拿马巴波亚", CUP: "古巴比索", HTG: "海地古德",
+  AWG: "阿鲁巴弗罗林", ANG: "荷属安的列斯盾", FKP: "福克兰群岛镑", GIP: "直布罗陀镑",
+  SHP: "圣赫勒拿镑", KGS: "吉尔吉斯斯坦索姆", TJS: "塔吉克斯坦索莫尼", TMT: "土库曼斯坦马纳特",
+  KPW: "朝鲜元", GGP: "根西镑", IMP: "马恩岛镑", JEP: "泽西镑",
+};
 
-function getColors(isGlass) {
-  return {
-    bg: isGlass
-      ? { light: "rgba(255,255,255,0.25)", dark: "rgba(0,0,0,0.25)" }
-      : { light: "#FFFFFF", dark: "#2C2C2E" },
-    title: isGlass
-      ? { light: "#1A1A1A", dark: "#FFFFFF" }
-      : { light: "#000000", dark: "#FFFFFF" },
-    label: isGlass
-      ? { light: "#1A1A1A", dark: "#FFFFFF" }
-      : { light: "#1C1C1E", dark: "#EBEBF5CC" },
-    value: isGlass
-      ? { light: "#1A1A1A", dark: "#FFFFFF" }
-      : { light: "#BF5900", dark: "#FFD60A" },
-    secondary: isGlass
-      ? { light: "rgba(0,0,0,0.6)", dark: "rgba(255,255,255,0.7)" }
-      : { light: "#86868B", dark: "#636366" },
-    error: { light: "#FF3B30", dark: "#FF453A" },
-    divider: isGlass
-      ? { light: "rgba(0,0,0,0.1)", dark: "rgba(255,255,255,0.2)" }
-      : { light: "#00000010", dark: "#FFFFFF18" },
-  };
+const FLAG_SPECIAL = { EUR: "🇪🇺", XAF: "🌍", XOF: "🌍", XPF: "🌏", XCD: "🌎", GGP: "🇬🇬", IMP: "🇮🇲", JEP: "🇯🇪" };
+
+function flagOf(code) {
+  if (FLAG_SPECIAL[code]) return FLAG_SPECIAL[code];
+  const cc = code.slice(0, 2);
+  if (!/^[A-Z]{2}$/.test(cc)) return "💱";
+  return String.fromCodePoint(0x1F1E6 + cc.charCodeAt(0) - 65, 0x1F1E6 + cc.charCodeAt(1) - 65);
 }
 
 export default async function (ctx) {
-  const isGlass = getStyleMode(ctx) === 'glass';
-  const COLORS = getColors(isGlass);
-  const family = ctx.widgetFamily;
+  const safeCtx = ctx || {};
+  const env = safeCtx.env || {};
+  const isGlass = String(env.WIDGET_STYLE || "classic").trim().toLowerCase() === "glass";
+  const base = String(env.BASE || "CNY").trim().toUpperCase() || "CNY";
+  const amount = parseFloat(env.AMOUNT) > 0 ? parseFloat(env.AMOUNT) : 100;
+  const codes = String(env.CURRENCIES || "USD,EUR,GBP,AUD,CAD,CHF,AED,MYR")
+    .toUpperCase().split(/[\s,，、;；]+/).filter(Boolean);
+  const family = safeCtx.widgetFamily || "systemMedium";
+  const isSmall = family === "systemSmall";
+  const isLarge = family === "systemLarge" || family === "systemExtraLarge";
+  const maxCount = isSmall ? 4 : isLarge ? 12 : 8;
+  const list = codes.slice(0, maxCount);
 
-  const allCurrencies = [
-    { code: "USD", label: "USD",        unit: 1,    flag: "🇺🇸" },
-    { code: "EUR", label: "EUR",        unit: 1,    flag: "🇪🇺" },
-    { code: "GBP", label: "GBP",        unit: 1,    flag: "🇬🇧" },
-    { code: "HKD", label: "HKD",        unit: 1,    flag: "🇭🇰" },
-    { code: "JPY", label: "JPY(100)",   unit: 100,  flag: "🇯🇵" },
-    { code: "KRW", label: "KRW(1000)",  unit: 1000, flag: "🇰🇷" },
-    { code: "THB", label: "THB",        unit: 1,    flag: "🇹🇭" },
-  ];
-
-  // 磨砂玻璃底：直接赋值
-  function widgetWithBg(extra) {
-    const w = Object.assign({ type: "widget", backgroundColor: COLORS.bg }, extra);
-    return w;
-  }
-
-  // 📱 弹性适配参数（仅内部计算，不影响视觉布局）
-  const adapt = {
-    // 根据机型宽度动态计算比例（单位：pt）
-    getFlexRatio: (baseFlex, minWidth = 320, maxWidth = 430) => {
-      const screen = ctx.widgetFamily === "systemSmall" ? 320 : (ctx.widgetFamily === "systemMedium" ? 375 : 430);
-      const ratio = (screen - minWidth) / (maxWidth - minWidth);
-      return baseFlex * (0.9 + ratio * 0.2); // 浮动范围 0.9~1.1 倍
-    },
-    // 动态字体缩放系数
-    getMinScale: () => ctx.widgetFamily === "systemSmall" ? 0.75 : 0.8,
+  const COLORS = {
+    bg: isGlass
+      ? { light: "rgba(255,255,255,0.25)", dark: "rgba(0,0,0,0.25)" }
+      : { light: "#FFFFFF", dark: "#1C1C1E" },
+    title: { light: "#1A1A1A", dark: "#FFFFFF" },
+    secondary: { light: "#8E8E93", dark: "#98989F" },
+    pillBg: { light: "#E5E5EA", dark: "#3A3A3C" },
+    pillText: { light: "#FFFFFF", dark: "#E5E5EA" },
+    error: { light: "#FF3B30", dark: "#FF453A" },
   };
 
-  function errorWidget(msg) {
+  function widgetWithBg(extra) {
+    return Object.assign({ type: "widget", backgroundColor: COLORS.bg }, extra);
+  }
+
+  let rates = null;
+  let updateText = "";
+  try {
+    const resp = await safeCtx.http.get("https://open.er-api.com/v6/latest/" + base, { timeout: 8000 });
+    const data = await resp.json();
+    if (data.result !== "success" || !data.rates) throw new Error("API 异常");
+    rates = data.rates;
+    const d = data.time_last_update_utc ? new Date(data.time_last_update_utc) : new Date();
+    const parts = new Intl.DateTimeFormat("zh-CN", {
+      month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+      hour12: false, timeZone: "Asia/Shanghai",
+    }).formatToParts(d);
+    const get = (t) => (parts.find((p) => p.type === t) || {}).value || "";
+    updateText = "更新于 " + get("month") + "." + get("day") + " " + get("hour") + ":" + get("minute");
+  } catch (e) {
     return widgetWithBg({
       padding: 14,
       gap: 6,
       children: [
-        { type: "text", text: "加载失败", font: { size: "headline", weight: "bold" }, textColor: COLORS.error },
-        { type: "text", text: msg, font: { size: "caption1" }, textColor: COLORS.secondary, maxLines: 2 },
+        { type: "text", text: "汇率加载失败", font: { size: "headline", weight: "bold" }, textColor: COLORS.error },
+        { type: "text", text: String((e && e.message) || "网络请求失败"), font: { size: "caption1" }, textColor: COLORS.secondary, maxLines: 2 },
       ],
     });
   }
 
-  // ① 先读上次快照和时间戳
-  let prevSnapshot = {};
-  let prevTimestamp = "";
-  try {
-    prevSnapshot  = ctx.storage.getJSON("rate_snapshot") || {};
-    prevTimestamp = ctx.storage.get("rate_timestamp")   || "";
-  } catch {}
-
-  // ② 请求今日数据
-  let rates, updateTime, updateTimestamp;
-  try {
-    const resp = await ctx.http.get("https://open.er-api.com/v6/latest/CNY", { timeout: 8000 });
-    const data = await resp.json();
-    if (data.result !== "success") throw new Error("API 异常");
-    rates = data.rates;
-    updateTimestamp = String(data.time_last_update_unix || Date.now());
-    if (data.time_last_update_utc) {
-      const d = new Date(data.time_last_update_utc);
-      updateTime = d.toLocaleTimeString("zh-CN", {
-        hour: "2-digit", minute: "2-digit", timeZone: "Asia/Shanghai",
-      });
-    }
-  } catch (e) {
-    return errorWidget(e.message || "网络请求失败");
-  }
-
-  function getRate(code, unit) {
+  function valueOf(code) {
+    if (code === base) return amount;
     const r = rates[code];
     if (!r) return null;
-    const val = unit / r;
-    return val >= 1 ? val.toFixed(2) : val.toFixed(4);
+    return amount / r;
   }
 
-  // ③ 计算当前快照
-  const currentSnapshot = {};
-  allCurrencies.forEach((c) => {
-    const r = getRate(c.code, c.unit);
-    if (r) currentSnapshot[c.code] = r;
-  });
-
-  // ④ 时间戳变化时才更新快照
-  try {
-    if (updateTimestamp && updateTimestamp !== prevTimestamp) {
-      ctx.storage.setJSON("rate_snapshot", currentSnapshot);
-      ctx.storage.set("rate_timestamp", updateTimestamp);
-    }
-  } catch {}
-
-  // ⑤ 趋势计算
-  function getTrend(code) {
-    const cur  = parseFloat(currentSnapshot[code]);
-    const prev = parseFloat(prevSnapshot[code]);
-    if (isNaN(cur) || isNaN(prev)) return "flat";
-    if (cur > prev + 0.00001) return "up";
-    if (cur < prev - 0.00001) return "down";
-    return "flat";
+  function fmt(v) {
+    if (v === null || !isFinite(v)) return "--";
+    if (v >= 100) return v.toFixed(2);
+    if (v >= 1) return v.toFixed(3);
+    return v.toFixed(4);
   }
 
-  function trendIcon(trend) {
-    if (trend === "up")   return "▲";
-    if (trend === "down") return "▼";
-    return "";
-  }
-  
-  function trendColor(trend) {
-    if (trend === "up")   return { light: "#34C759", dark: "#30D158" };
-    if (trend === "down") return { light: "#FF3B30", dark: "#FF6B35" };
-    return { light: "#86868B", dark: "#636366" };
-  }
-
-  // 分隔线颜色适配
-  const hDivider = { type: "stack", height: 1, backgroundColor: COLORS.divider };
-  const vDivider = { type: "stack", width: 1, backgroundColor: COLORS.divider };
-
-  // ── Small ────────────────────────────────────────────────
-  if (family === "systemSmall") {
-    const rows = allCurrencies.map((c) => {
-      const rate  = getRate(c.code, c.unit);
-      const trend = getTrend(c.code);
-      const flexBase = adapt.getFlexRatio(1); // 动态 flex 系数
-      
-      return {
-        type: "stack",
-        direction: "row",
-        alignItems: "center",
-        flex: 1,  // ✅ 弹性占宽
-        gap: 2,   // ✅ 小间距适配小屏
-        children: [
-          // 🚩 国旗：固定最小宽度 + 弹性
-          { 
-            type: "text", 
-            text: c.flag, 
-            font: { size: "caption1" }, 
-            width: 22,
-            minScale: adapt.getMinScale(),
-          },
-          // 🏷️ 标签：弹性拉伸 + 自动省略
-          {
-            type: "text",
-            text: c.label,
-            font: { size: "caption1", weight: "medium" },
-            textColor: COLORS.label,
-            flex: flexBase * 1.2,  // ✅ 动态 flex 比例
-            maxLines: 1,
-            minScale: adapt.getMinScale(),
-            truncationMode: "tail",  // ✅ 超长自动省略
-          },
-          // 💰 数值：右对齐 + 弹性 + 自动缩放
-          {
-            type: "text",
-            text: rate ? `¥${rate}` : "--",
-            font: { size: "caption1", weight: "semibold" },
-            textColor: COLORS.value,
-            flex: flexBase,
-            textAlign: "right",
-            maxLines: 1,
-            minScale: adapt.getMinScale() * 0.95,
-            truncationMode: "tail",
-          },
-          // 📈 趋势：条件渲染 + 固定宽度
-          ...(trend !== "flat" ? [
-            { type: "spacer", length: 2 },
-            {
-              type: "text",
-              text: trendIcon(trend),
-              font: { size: 8 },
-              textColor: trendColor(trend),
-              width: 10,
-              minScale: adapt.getMinScale(),
-            },
-          ] : []),
-        ],
-      };
-    });
-
-    return widgetWithBg({
-      padding: [12, 14, 10, 14],
-      gap: 0,
-      refreshAfter: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      children: [
-        {
-          type: "stack",
-          direction: "row",
-          alignItems: "center",
-          gap: 5,
-          children: [
-            { type: "image", src: "sf-symbol:banknote.fill", color: { light: "#BF5900", dark: "#FF9F0A" }, width: 14, height: 14 },
-            { 
-              type: "text", 
-              text: "汇率 (CNY)", 
-              font: { size: "subheadline", weight: "bold" }, 
-              textColor: COLORS.title,
-              flex: 1,  // ✅ 标题弹性占宽
-              maxLines: 1,
-              minScale: 0.85,
-            },
-          ],
-        },
-        { type: "spacer", length: 4 },
-        { 
-          type: "stack", 
-          direction: "column", 
-          flex: 1,  // ✅ 列表区域弹性填充
-          gap: 0, 
-          children: rows,
-          justifyContent: "spaceBetween",  // ✅ 均匀分布行高
-        },
-        {
-          type: "text",
-          text: updateTime ? `更新于 ${updateTime}` : "获取中...",
-          font: { size: "caption2" },
-          textColor: COLORS.secondary,
-          maxLines: 1,
-          minScale: 0.9,
-          textAlign: "right",  // ✅ 时间右对齐
-        },
-      ],
-    });
-  }
-
-  // ── Medium / Large ───────────────────────────────────────
-  const mainCurrency = { code: "USD", label: "美元", unit: 1, flag: "🇺🇸" };
-  const gridCurrencies = [
-    { code: "HKD", label: "HKD", unit: 1,   flag: "🇭🇰" },
-    { code: "EUR", label: "EUR", unit: 1,   flag: "🇪🇺" },
-    { code: "JPY", label: "JPY", unit: 1,   flag: "🇯🇵" },
-    { code: "GBP", label: "GBP", unit: 1,   flag: "🇬🇧" },
-    { code: "KRW", label: "KRW", unit: 100, flag: "🇰🇷" },
-    { code: "THB", label: "THB", unit: 1,   flag: "🇹🇭" },
-  ];
-
-  const mainRate  = getRate(mainCurrency.code, mainCurrency.unit);
-  const mainTrend = getTrend(mainCurrency.code);
-
-  function makeCell(c) {
-    const rate  = getRate(c.code, c.unit);
-    const trend = getTrend(c.code);
-    const unitLabel = c.unit > 1 ? `${c.flag} ${c.unit} ${c.label}` : `${c.flag} 1 ${c.label}`;
-    const flexBase = adapt.getFlexRatio(1);
-    
+  function cell(code) {
+    const name = NAMES[code] || code;
     return {
       type: "stack",
       direction: "row",
       alignItems: "center",
-      flex: 1,  // ✅ 单元格弹性占宽
-      gap: 0,
+      flex: 1,
+      gap: 8,
       children: [
-        {
-          type: "text",
-          text: unitLabel,
-          font: { size: "footnote", weight: "regular" },
-          textColor: COLORS.label,
-          flex: flexBase * 5,  // ✅ 动态 flex 比例（保持原 5:1:4）
-          maxLines: 1,
-          minScale: adapt.getMinScale(),
-          truncationMode: "tail",
-        },
-        {
-          type: "text",
-          text: "=",
-          font: { size: "footnote" },
-          textColor: COLORS.secondary,
-          flex: flexBase,
-          textAlign: "center",
-          maxLines: 1,
-          minScale: adapt.getMinScale(),
-        },
+        { type: "text", text: flagOf(code), font: { size: isSmall ? 24 : 30 }, maxLines: 1 },
         {
           type: "stack",
-          direction: "row",
-          alignItems: "center",
-          flex: flexBase * 4,
-          gap: 2,
-          justifyContent: "flexEnd",  // ✅ 数值区域右对齐
+          direction: "column",
+          gap: 1,
           children: [
-            { type: "spacer" },
-            {
-              type: "text",
-              text: rate ? `¥${rate}` : "--",
-              font: { size: "footnote", weight: "semibold" },
-              textColor: COLORS.value,
-              maxLines: 1,
-              minScale: adapt.getMinScale() * 0.9,
-              textAlign: "right",
-              truncationMode: "tail",
-            },
-            ...(trend !== "flat" ? [{
-              type: "text",
-              text: trendIcon(trend),
-              font: { size: "caption2" },
-              textColor: trendColor(trend),
-              minScale: adapt.getMinScale(),
-            }] : []),
+            { type: "text", text: name, font: { size: isSmall ? 14 : 16, weight: "semibold" }, textColor: COLORS.title, maxLines: 1, minScale: 0.7 },
+            { type: "text", text: amount + " " + code, font: { size: 12 }, textColor: COLORS.secondary, maxLines: 1 },
           ],
+        },
+        { type: "spacer" },
+        {
+          type: "text",
+          text: fmt(valueOf(code)),
+          font: { size: isSmall ? 20 : 27, weight: "bold" },
+          textColor: COLORS.title,
+          maxLines: 1,
+          minScale: 0.55,
+          textAlign: "right",
         },
       ],
     };
   }
 
-  const gridRows = [];
-  for (let i = 0; i < gridCurrencies.length; i += 2) {
-    if (i > 0) gridRows.push(hDivider);
-    gridRows.push({
-      type: "stack",
-      direction: "row",
-      alignItems: "center",
-      flex: 1,  // ✅ 整行弹性
-      gap: 0,
-      children: [
-        { type: "stack", flex: 1, children: [makeCell(gridCurrencies[i])] },
-        { type: "spacer", length: 6 },
-        vDivider,
-        { type: "spacer", length: 6 },
-        { type: "stack", flex: 1, children: [makeCell(gridCurrencies[i + 1])] },
-      ],
-    });
+  const rows = [];
+  if (isSmall) {
+    list.forEach((code) => rows.push(cell(code)));
+  } else {
+    for (let i = 0; i < list.length; i += 2) {
+      const pair = [cell(list[i])];
+      if (list[i + 1]) pair.push(cell(list[i + 1]));
+      else pair.push({ type: "stack", flex: 1, children: [] });
+      rows.push({ type: "stack", direction: "row", alignItems: "center", flex: 1, gap: 18, children: pair });
+    }
   }
 
   return widgetWithBg({
-    padding: [10, 14, 10, 14],
-    gap: 6,
+    padding: isSmall ? [12, 14, 12, 14] : [12, 18, 12, 18],
+    gap: isSmall ? 8 : 6,
     refreshAfter: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
     children: [
-      {
-        type: "text",
-        text: "汇率看板（人民币 / 单位）",
-        font: { size: "caption2" },
-        textColor: COLORS.secondary,
-        maxLines: 1,
-        minScale: 0.9,
-      },
       {
         type: "stack",
         direction: "row",
         alignItems: "center",
-        gap: 6,
         children: [
-          { type: "text", text: mainCurrency.flag, font: { size: "title3" }, minScale: 0.85 },
+          { type: "text", text: updateText, font: { size: 13 }, textColor: COLORS.secondary, maxLines: 1 },
+          { type: "spacer" },
           {
-            type: "text",
-            text: `国际${mainCurrency.label} ¥${mainRate || "--"}`,
-            font: { size: "title3", weight: "bold" },
-            textColor: COLORS.title,
-            flex: 1,  // ✅ 主汇率文字弹性占宽
-            maxLines: 1,
-            minScale: 0.7,
-            truncationMode: "tail",
-          },
-          ...(mainTrend !== "flat" ? [{
-            type: "text",
-            text: trendIcon(mainTrend),
-            font: { size: "caption2" },
-            textColor: trendColor(mainTrend),
-            minScale: 0.9,
-          }] : []),
-          {
-            type: "date",
-            date: new Date().toISOString(),
-            format: "time",
-            font: { size: "caption1" },
-            textColor: COLORS.secondary,
-            minScale: 0.9,
+            type: "stack",
+            direction: "row",
+            backgroundColor: COLORS.pillBg,
+            cornerRadius: 10,
+            padding: [2, 8, 2, 8],
+            children: [
+              { type: "text", text: base, font: { size: 12, weight: "bold" }, textColor: COLORS.pillText, maxLines: 1 },
+            ],
           },
         ],
       },
-      hDivider,
-      {
-        type: "stack",
-        direction: "column",
-        flex: 1,  // ✅ 网格区域弹性填充剩余高度
-        gap: 0,
-        justifyContent: "spaceBetween",  // ✅ 均匀分布行高
-        children: gridRows,
-      },
+      { type: "stack", direction: "column", flex: 1, gap: isSmall ? 8 : 4, children: rows },
     ],
   });
 }
-
