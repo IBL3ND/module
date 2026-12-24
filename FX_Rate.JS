@@ -1,7 +1,6 @@
 /** 汇率看板
  * 模块设置可选国家地区货币（全世界 166 种，填货币代码逗号分隔，如 USD,EUR,GBP）
  * 基准货币默认 CNY，金额默认 100（显示 100 外币 = 多少基准货币）
- * 样式：WIDGET_STYLE=classic（默认白卡）| glass（透明）
 */
 
 const NAMES = {
@@ -60,7 +59,6 @@ function flagOf(code) {
 export default async function (ctx) {
   const safeCtx = ctx || {};
   const env = safeCtx.env || {};
-  const isGlass = String(env.WIDGET_STYLE || "classic").trim().toLowerCase() === "glass";
   const base = String(env.BASE || "CNY").trim().toUpperCase() || "CNY";
   const amount = parseFloat(env.AMOUNT) > 0 ? parseFloat(env.AMOUNT) : 100;
   const codes = String(env.CURRENCIES || "USD,EUR,GBP,AUD,CAD,CHF,AED,MYR")
@@ -72,9 +70,7 @@ export default async function (ctx) {
   const list = codes.slice(0, maxCount);
 
   const COLORS = {
-    bg: isGlass
-      ? { light: "rgba(255,255,255,0.25)", dark: "rgba(0,0,0,0.25)" }
-      : { light: "#FFFFFF", dark: "#1C1C1E" },
+    bg: { light: "#FFFFFF", dark: "#1C1C1E" },
     title: { light: "#1A1A1A", dark: "#FFFFFF" },
     secondary: { light: "#8E8E93", dark: "#98989F" },
     pillBg: { light: "#E7F6EC", dark: "#1E3D2A" },
