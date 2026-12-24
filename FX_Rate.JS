@@ -107,7 +107,7 @@ export default async function (ctx) {
       hour12: false, timeZone: "Asia/Shanghai",
     }).formatToParts(d);
     const get = (t) => (parts.find((p) => p.type === t) || {}).value || "";
-    updateText = "更新于 " + get("month") + "-" + get("day") + " " + get("hour") + ":" + get("minute");
+    updateText = "更新于 " + get("month") + "-" + get("day");
     dateText = get("month") + "-" + get("day");
   } catch (e) {
     return widgetWithBg({
