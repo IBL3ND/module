@@ -131,7 +131,17 @@ export default async function (ctx) {
       flex: 1,
       gap: 6,
       children: [
-        { type: "text", text: flagOf(code), font: { size: isSmall ? 22 : 24 }, maxLines: 1 },
+        {
+          type: "stack",
+          direction: "row",
+          alignItems: "center",
+          width: isSmall ? 30 : 34,
+          children: [
+            { type: "spacer" },
+            { type: "text", text: flagOf(code), font: { size: code === "CHF" ? (isSmall ? 26 : 29) : (isSmall ? 22 : 24) }, maxLines: 1 },
+            { type: "spacer" },
+          ],
+        },
         {
           type: "stack",
           direction: "column",
