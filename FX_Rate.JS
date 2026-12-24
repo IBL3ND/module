@@ -131,11 +131,11 @@ export default async function (ctx) {
       flex: 1,
       gap: 6,
       children: [
-        { type: "text", text: flagOf(code), font: { size: isSmall ? 22 : 26 }, maxLines: 1 },
+        { type: "text", text: flagOf(code), font: { size: isSmall ? 22 : 24 }, maxLines: 1 },
         {
           type: "stack",
           direction: "column",
-          flex: 1,
+          width: isSmall ? 62 : 68,
           gap: 1,
           children: [
             { type: "text", text: name, font: { size: isSmall ? 14 : 15, weight: "semibold" }, textColor: COLORS.title, maxLines: 1, minScale: 0.55 },
@@ -146,8 +146,9 @@ export default async function (ctx) {
         {
           type: "text",
           text: fmt(valueOf(code)),
-          font: { size: isSmall ? 20 : 24, weight: "bold" },
+          font: { size: isSmall ? 19 : 21, weight: "bold" },
           textColor: COLORS.title,
+          flex: 1,
           maxLines: 1,
           minScale: 0.6,
           textAlign: "right",
