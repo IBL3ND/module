@@ -1,5 +1,5 @@
 name: 今日汇率小组件
-description: 全世界货币汇率小组件，模块设置里自己选国家地区货币
+description: 全世界货币汇率 模块设置里选国家地区货币
 author: iBL3ND
 icon: https://iili.io/ADJyCRLd.png
 env_schema:
