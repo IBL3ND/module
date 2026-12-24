@@ -214,7 +214,7 @@ export default async function (ctx) {
         direction: "row",
         alignItems: "center",
         children: [
-          { type: "text", text: updateText, font: { size: 13 }, textColor: COLORS.secondary, maxLines: 1 },
+          ...(isSmall ? [] : [{ type: "text", text: updateText, font: { size: 13 }, textColor: COLORS.secondary, maxLines: 1 }]),
           { type: "spacer" },
           {
             type: "stack",
