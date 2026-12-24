@@ -1,0 +1,24 @@
+name: 汇率看板
+description: 全世界货币汇率小组件，模块设置里自己选国家地区货币
+author: iBL3ND
+env_schema:
+  CURRENCIES:
+    name: 显示的货币
+    description: 填货币代码逗号分隔，支持全世界 166 种，如 USD,EUR,GBP,AUD，可换 JPY,KRW,HKD,THB,SGD 等；中尺寸最多 8 个，大尺寸 12 个，小尺寸 4 个
+    default_value: USD,EUR,GBP,AUD,CAD,CHF,AED,MYR
+  BASE:
+    name: 基准货币
+    description: 换算成哪种货币，默认人民币 CNY，也可填 USD、HKD 等任意货币代码
+    default_value: CNY
+  AMOUNT:
+    name: 金额
+    description: 显示多少外币换多少基准货币，默认 100
+    default_value: '100'
+scriptings:
+- generic:
+    name: fx-rate
+    script_url: https://raw.githubusercontent.com/IBL3ND/module/refs/heads/main/FX_Rate.JS
+    timeout: 60
+widgets:
+- name: fx-rate
+  script_name: fx-rate
