@@ -220,7 +220,16 @@ export default async function (ctx) {
         direction: "row",
         alignItems: "center",
         children: [
-          { type: "text", text: isSmall ? dateText : updateText, font: { size: 13 }, textColor: COLORS.secondary, maxLines: 1 },
+          {
+            type: "stack",
+            direction: "row",
+            backgroundColor: COLORS.pillBg,
+            borderRadius: 999,
+            padding: [3, 10, 3, 10],
+            children: [
+              { type: "text", text: isSmall ? dateText : updateText, font: { size: 12 }, textColor: COLORS.pillText, maxLines: 1 },
+            ],
+          },
           { type: "spacer" },
           {
             type: "stack",
