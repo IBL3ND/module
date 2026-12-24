@@ -73,13 +73,24 @@ export default async function (ctx) {
     bg: { light: "#FFFFFF", dark: "#1C1C1E" },
     title: { light: "#1A1A1A", dark: "#FFFFFF" },
     secondary: { light: "#8E8E93", dark: "#98989F" },
-    pillBg: { light: "#E7F6EC", dark: "#1E3D2A" },
+    pillBg: { light: "#34C75926", dark: "#30D15833" },
     pillText: { light: "#34A853", dark: "#7FCB9B" },
     error: { light: "#FF3B30", dark: "#FF453A" },
   };
 
+  const bgGradient = {
+    type: "linear",
+    colors: [
+      { light: "#FFFFFF00", dark: "#2C2C2E00" },
+      { light: "#FFFFFF00", dark: "#2C2C2E00" },
+    ],
+    stops: [0, 1],
+    startPoint: { x: 0, y: 0 },
+    endPoint: { x: 0, y: 1 },
+  };
+
   function widgetWithBg(extra) {
-    return Object.assign({ type: "widget", backgroundColor: COLORS.bg }, extra);
+    return Object.assign({ type: "widget", backgroundGradient: bgGradient }, extra);
   }
 
   let rates = null;
