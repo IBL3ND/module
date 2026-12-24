@@ -96,12 +96,24 @@ export default async function (ctx) {
   let rates = null;
   let updateText = "";
   let dateText = "";
+  let dataDate = null;
   try {
-    const resp = await safeCtx.http.get("https://open.er-api.com/v6/latest/" + base, { timeout: 8000 });
-    const data = await resp.json();
-    if (data.result !== "success" || !data.rates) throw new Error("API 异常");
-    rates = data.rates;
-    const d = data.time_last_update_utc ? new Date(data.time_last_update_utc) : new Date();
+    try {
+      const resp = await safeCtx.http.get("https://api.coinbase.com/v2/exchange-rates?currency=" + base, { timeout: 8000 });
+      const data = await resp.json();
+      const r = data && data.data && data.data.rates;
+      if (!r || !list.some((c) => c === base || r[c])) throw new Error("Coinbase 异常");
+      rates = {};
+      Object.keys(r).forEach((k) => { rates[k] = parseFloat(r[k]); });
+      dataDate = new Date();
+    } catch (e1) {
+      const resp = await safeCtx.http.get("https://open.er-api.com/v6/latest/" + base, { timeout: 8000 });
+      const data = await resp.json();
+      if (data.result !== "success" || !data.rates) throw new Error("API 异常");
+      rates = data.rates;
+      dataDate = data.time_last_update_utc ? new Date(data.time_last_update_utc) : new Date();
+    }
+    const d = dataDate;
     const parts = new Intl.DateTimeFormat("zh-CN", {
       month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
       hour12: false, timeZone: "Asia/Shanghai",
@@ -132,6 +144,37 @@ export default async function (ctx) {
     if (v >= 100) return v.toFixed(2);
     if (v >= 1) return v.toFixed(3);
     return v.toFixed(4);
+  }
+
+
+  if (family.startsWith("accessory")) {
+    const SUB = { light: "#FFFFFFB3", dark: "#FFFFFFB3" };
+    const refresh = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    const c1 = list[0];
+    if (family === "accessoryInline") {
+      return { type: "widget", refreshAfter: refresh, children: [
+        { type: "text", text: c1 + " " + fmt(valueOf(c1)) + " " + base, font: { size: "caption1", weight: "medium" }, maxLines: 1, minScale: 0.5 },
+      ] };
+    }
+    if (family === "accessoryCircular") {
+      return { type: "widget", padding: 2, refreshAfter: refresh, children: [
+        { type: "spacer" },
+        { type: "text", text: c1, font: { size: "caption2", weight: "medium" }, textColor: SUB, textAlign: "center", maxLines: 1 },
+        { type: "text", text: fmt(valueOf(c1)), font: { size: "headline", weight: "bold" }, textAlign: "center", maxLines: 1, minScale: 0.5 },
+        { type: "text", text: base, font: { size: "caption2" }, textColor: SUB, textAlign: "center", maxLines: 1 },
+        { type: "spacer" },
+      ] };
+    }
+    const line = (code) => ({
+      type: "stack", direction: "row", alignItems: "center", gap: 4,
+      children: [
+        { type: "text", text: code, font: { size: "caption2", weight: "medium" }, textColor: SUB, maxLines: 1 },
+        { type: "spacer" },
+        { type: "text", text: fmt(valueOf(code)), font: { size: "caption1", weight: "bold" }, maxLines: 1, minScale: 0.6 },
+      ],
+    });
+    return { type: "widget", padding: [2, 4, 2, 4], gap: 2, refreshAfter: refresh,
+      children: list.slice(0, 3).map(line) };
   }
 
   const flagSrc = {};
@@ -213,7 +256,7 @@ export default async function (ctx) {
   return widgetWithBg({
     padding: isSmall ? [12, 14, 12, 14] : [12, 14, 12, 14],
     gap: isSmall ? 8 : 6,
-    refreshAfter: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    refreshAfter: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
     children: [
       {
         type: "stack",
