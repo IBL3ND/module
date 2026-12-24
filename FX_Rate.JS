@@ -129,26 +129,27 @@ export default async function (ctx) {
       direction: "row",
       alignItems: "center",
       flex: 1,
-      gap: 8,
+      gap: 6,
       children: [
-        { type: "text", text: flagOf(code), font: { size: isSmall ? 24 : 30 }, maxLines: 1 },
+        { type: "text", text: flagOf(code), font: { size: isSmall ? 22 : 26 }, maxLines: 1 },
         {
           type: "stack",
           direction: "column",
+          flex: 1,
           gap: 1,
           children: [
-            { type: "text", text: name, font: { size: isSmall ? 14 : 16, weight: "semibold" }, textColor: COLORS.title, maxLines: 1, minScale: 0.7 },
-            { type: "text", text: amount + " " + code, font: { size: 12 }, textColor: COLORS.secondary, maxLines: 1 },
+            { type: "text", text: name, font: { size: isSmall ? 14 : 15, weight: "semibold" }, textColor: COLORS.title, maxLines: 1, minScale: 0.55 },
+            { type: "text", text: amount + " " + code, font: { size: 11 }, textColor: COLORS.secondary, maxLines: 1, minScale: 0.7 },
           ],
         },
         { type: "spacer" },
         {
           type: "text",
           text: fmt(valueOf(code)),
-          font: { size: isSmall ? 20 : 27, weight: "bold" },
+          font: { size: isSmall ? 20 : 24, weight: "bold" },
           textColor: COLORS.title,
           maxLines: 1,
-          minScale: 0.55,
+          minScale: 0.6,
           textAlign: "right",
         },
       ],
@@ -163,12 +164,12 @@ export default async function (ctx) {
       const pair = [cell(list[i])];
       if (list[i + 1]) pair.push(cell(list[i + 1]));
       else pair.push({ type: "stack", flex: 1, children: [] });
-      rows.push({ type: "stack", direction: "row", alignItems: "center", flex: 1, gap: 18, children: pair });
+      rows.push({ type: "stack", direction: "row", alignItems: "center", flex: 1, gap: 12, children: pair });
     }
   }
 
   return widgetWithBg({
-    padding: isSmall ? [12, 14, 12, 14] : [12, 18, 12, 18],
+    padding: isSmall ? [12, 14, 12, 14] : [12, 14, 12, 14],
     gap: isSmall ? 8 : 6,
     refreshAfter: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
     children: [
