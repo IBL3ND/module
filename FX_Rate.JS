@@ -45,6 +45,9 @@ const NAMES = {
   KPW: "朝鲜元", GGP: "根西镑", IMP: "马恩岛镑", JEP: "泽西镑",
 };
 
+const FLAG_FILES = { USD: "United_States", EUR: "European_Union", GBP: "United_Kingdom", AUD: "Australia", CAD: "Canada", CHF: "Switzerland", AED: "United_Arab_Emirates", MYR: "Malasya", CNY: "China", HKD: "Hong_Kong", JPY: "Japan", KRW: "South_Korea", THB: "Thailand", SGD: "Singapore", NZD: "New_Zealand", TWD: "Taiwan", MOP: "Macao", PHP: "Philippines", IDR: "Indonesia", VND: "Vietnam", INR: "India", RUB: "Russia", TRY: "Turkey", BRL: "Brazil", MXN: "Mexico", ZAR: "South_Africa", PLN: "Republic_Of_Poland", SEK: "Sweden", NOK: "Norway", DKK: "Denmark", CZK: "Czech_Republic", HUF: "Hungary", ILS: "Israel", SAR: "Saudi_Arabia", QAR: "Qatar", KWD: "Kuwait", BHD: "Bahrain", OMR: "Oman", EGP: "Egypt", NGN: "Nigeria", KES: "Kenya", MAD: "Morocco", ARS: "Argentina", CLP: "Chile", COP: "Colombia", PEN: "Peru", UAH: "Ukraine", RON: "Romania", BGN: "Bulgaria", ISK: "Iceland", PKR: "Pakistan", BDT: "Bangladesh", LKR: "Sri_Lanka", NPR: "Nepal", MMK: "Myanmar", KHR: "Cambodia", LAK: "Laos", BND: "Brunei", FJD: "Fiji", PGK: "Papua_New_Guinea", UYU: "Uruguay", PYG: "Paraguay", BOB: "Bolivia", GTQ: "Guatemala", DOP: "Dominican_Republic", JMD: "Jamaica", TTD: "Trinidad_And_Tobago", BSD: "Bahamas", GHS: "Ghana", ZMW: "Zambia", UGX: "Uganda", TZS: "Tanzania", AOA: "Angola", MZN: "Mozambique", ETB: "Ethiopia", DZD: "Algeria", TND: "Tunisia", LYD: "Libya", IQD: "Iraq", IRR: "Iran", JOD: "Jordan", LBP: "Lebanon", SYP: "Syria", YER: "Yemen", AFN: "Afghanistan", KZT: "Kazakhstan", UZS: "Uzbekistn", AZN: "Azerbaijan", GEL: "Georgia", AMD: "Armenia", BYN: "Belarus", MDL: "Moldova", RSD: "Serbia", MKD: "Republic_Of_Macedonia", ALL: "Albania", BAM: "Bosnia_And_Herzegovina", MNT: "Mongolia", BTN: "Bhutan", MVR: "Maldives", SCR: "Seychelles", MUR: "Mauritius", BWP: "Botswana", NAD: "Namibia", SZL: "Swaziland", MWK: "Malawi", RWF: "Rwanda", BIF: "Burundi", DJF: "Djibouti", SOS: "Somalia", SDG: "Sudan", SSP: "South_Sudan", CDF: "Democratic_Republic_Of_Congo", GMD: "Gambia", GNF: "Guinea", LRD: "Liberia", CVE: "Cape_Verde", KMF: "Comoros", MGA: "Madagascar", TOP: "Tonga", WST: "Samoa", VUV: "Vanuatu", SBD: "Solomon_Islands", SRD: "Suriname", GYD: "Guyana", BZD: "Belize", HNL: "Honduras", NIO: "Nicaragua", CRC: "Costa_Rica", PAB: "Panama", CUP: "Cuba", HTG: "Haiti", AWG: "Aruba", FKP: "Falkland_Islands", GIP: "Gibraltar", KGS: "Kyrgyzstan", TJS: "Tajikistan", TMT: "Turkmenistan", KPW: "North_Korea", IMP: "Isle_Of_Man", JEP: "Jersey" };
+const FLAG_BASE = "https://raw.githubusercontent.com/Semporia/Hand-Painted-icon/master/Rounded_Rectangle/";
+
 const FLAG_SPECIAL = { EUR: "🇪🇺", XAF: "🌍", XOF: "🌍", XPF: "🌏", XCD: "🌎", GGP: "🇬🇬", IMP: "🇮🇲", JEP: "🇯🇪" };
 
 function flagOf(code) {
@@ -74,8 +77,8 @@ export default async function (ctx) {
       : { light: "#FFFFFF", dark: "#1C1C1E" },
     title: { light: "#1A1A1A", dark: "#FFFFFF" },
     secondary: { light: "#8E8E93", dark: "#98989F" },
-    pillBg: { light: "#E5E5EA", dark: "#3A3A3C" },
-    pillText: { light: "#FFFFFF", dark: "#E5E5EA" },
+    pillBg: { light: "#E7F6EC", dark: "#1E3D2A" },
+    pillText: { light: "#34A853", dark: "#7FCB9B" },
     error: { light: "#FF3B30", dark: "#FF453A" },
   };
 
@@ -96,11 +99,11 @@ export default async function (ctx) {
       hour12: false, timeZone: "Asia/Shanghai",
     }).formatToParts(d);
     const get = (t) => (parts.find((p) => p.type === t) || {}).value || "";
-    updateText = "更新于 " + get("month") + "." + get("day") + " " + get("hour") + ":" + get("minute");
+    updateText = "更新于 " + get("month") + "-" + get("day") + " " + get("hour") + ":" + get("minute");
   } catch (e) {
     return widgetWithBg({
       padding: 14,
-      gap: 6,
+      gap: 2,
       children: [
         { type: "text", text: "汇率加载失败", font: { size: "headline", weight: "bold" }, textColor: COLORS.error },
         { type: "text", text: String((e && e.message) || "网络请求失败"), font: { size: "caption1" }, textColor: COLORS.secondary, maxLines: 2 },
@@ -122,6 +125,23 @@ export default async function (ctx) {
     return v.toFixed(4);
   }
 
+  const flagSrc = {};
+  await Promise.all(list.map(async (code) => {
+    const file = FLAG_FILES[code];
+    if (!file) return;
+    try {
+      const cached = safeCtx.storage && safeCtx.storage.get("flag_" + file);
+      if (cached) { flagSrc[code] = cached; return; }
+      const resp = await safeCtx.http.get(FLAG_BASE + file + ".png", { timeout: 8000 });
+      const buf = new Uint8Array(await resp.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+      const uri = "data:image/png;base64," + btoa(bin);
+      flagSrc[code] = uri;
+      if (safeCtx.storage) safeCtx.storage.set("flag_" + file, uri);
+    } catch (e) {}
+  }));
+
   function cell(code) {
     const name = NAMES[code] || code;
     return {
@@ -129,34 +149,32 @@ export default async function (ctx) {
       direction: "row",
       alignItems: "center",
       flex: 1,
-      gap: 6,
+      gap: 2,
       children: [
-        {
-          type: "stack",
-          direction: "row",
-          alignItems: "center",
-          width: isSmall ? 30 : 34,
-          children: [
-            { type: "spacer" },
-            { type: "text", text: flagOf(code), font: { size: code === "CHF" ? (isSmall ? 26 : 29) : (isSmall ? 22 : 24) }, maxLines: 1 },
-            { type: "spacer" },
-          ],
-        },
+        flagSrc[code]
+          ? { type: "image", src: flagSrc[code], width: isSmall ? 30 : 34, height: isSmall ? 30 : 34 }
+          : { type: "text", text: flagOf(code), font: { size: isSmall ? 22 : 24 }, width: isSmall ? 30 : 34, maxLines: 1 },
         {
           type: "stack",
           direction: "column",
-          width: isSmall ? 62 : 68,
+          alignItems: "start",
+          width: isSmall ? 62 : 60,
           gap: 1,
           children: [
-            { type: "text", text: name, font: { size: isSmall ? 14 : 15, weight: "semibold" }, textColor: COLORS.title, maxLines: 1, minScale: 0.55 },
-            { type: "text", text: amount + " " + code, font: { size: 11 }, textColor: COLORS.secondary, maxLines: 1, minScale: 0.7 },
+            { type: "stack", direction: "row", children: [
+              { type: "text", text: name, font: { size: isSmall ? 14 : 15, weight: "semibold" }, textColor: COLORS.title, maxLines: 1, minScale: 0.55 },
+              { type: "spacer" },
+            ] },
+            { type: "stack", direction: "row", children: [
+              { type: "text", text: amount + " " + code, font: { size: 11 }, textColor: COLORS.secondary, maxLines: 1, minScale: 0.7 },
+              { type: "spacer" },
+            ] },
           ],
         },
-        { type: "spacer" },
         {
           type: "text",
           text: fmt(valueOf(code)),
-          font: { size: isSmall ? 19 : 21, weight: "bold" },
+          font: { size: isSmall ? 19 : 20, weight: "bold" },
           textColor: COLORS.title,
           flex: 1,
           maxLines: 1,
@@ -195,8 +213,8 @@ export default async function (ctx) {
             type: "stack",
             direction: "row",
             backgroundColor: COLORS.pillBg,
-            cornerRadius: 10,
-            padding: [2, 8, 2, 8],
+            borderRadius: 999,
+            padding: [3, 10, 3, 10],
             children: [
               { type: "text", text: base, font: { size: 12, weight: "bold" }, textColor: COLORS.pillText, maxLines: 1 },
             ],
