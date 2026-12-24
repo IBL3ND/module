@@ -95,6 +95,7 @@ export default async function (ctx) {
 
   let rates = null;
   let updateText = "";
+  let dateText = "";
   try {
     const resp = await safeCtx.http.get("https://open.er-api.com/v6/latest/" + base, { timeout: 8000 });
     const data = await resp.json();
@@ -107,6 +108,7 @@ export default async function (ctx) {
     }).formatToParts(d);
     const get = (t) => (parts.find((p) => p.type === t) || {}).value || "";
     updateText = "更新于 " + get("month") + "-" + get("day") + " " + get("hour") + ":" + get("minute");
+    dateText = get("month") + "-" + get("day");
   } catch (e) {
     return widgetWithBg({
       padding: 14,
@@ -218,7 +220,7 @@ export default async function (ctx) {
         direction: "row",
         alignItems: "center",
         children: [
-          ...(isSmall ? [] : [{ type: "text", text: updateText, font: { size: 13 }, textColor: COLORS.secondary, maxLines: 1 }]),
+          { type: "text", text: isSmall ? dateText : updateText, font: { size: 13 }, textColor: COLORS.secondary, maxLines: 1 },
           { type: "spacer" },
           {
             type: "stack",
