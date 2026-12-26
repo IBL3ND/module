@@ -1188,8 +1188,8 @@ function smallRow(
     ],
 
     backgroundColor: {
-      light: color + '40',
-      dark: color + '33',
+      light: '#F5F6F8',
+      dark: '#FFFFFF1A',
     },
 
     borderRadius: 14,
@@ -1211,7 +1211,7 @@ function smallRow(
 
         borderRadius: 15,
 
-        backgroundColor: { light: color, dark: color + '60' },
+        backgroundColor: { light: color, dark: color + 'CC' },
 
         children: [
           iconChild,
@@ -1343,7 +1343,7 @@ function buildSmall(
     children: [
 
       withCarrierLogo(smallRow(
-        '#E8651F',
+        '#E85D10',
         null,
         '¥',
         data.fee.value,
@@ -1352,7 +1352,7 @@ function buildSmall(
       )),
 
       smallRow(
-        '#4DA6F0',
+        '#2E8FE8',
         'sf-symbol:antenna.radiowaves.left.and.right',
         '',
         data.flow.value,
@@ -1361,7 +1361,7 @@ function buildSmall(
       ),
 
       smallRow(
-        '#55C759',
+        '#34B44A',
         'sf-symbol:phone.and.waveform.fill',
         '',
         data.voice.value,
