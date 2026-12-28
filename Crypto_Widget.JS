@@ -216,13 +216,13 @@ export default async function(ctx) {
     const compact = (p) => p >= 1000 ? `${(p / 1000).toFixed(1)}K` : formatPrice(p);
     const c1 = dataSource[0];
 
-    // 单行：BTC $82,256 -0.63%
+    // 单行：BTC 82,256 -0.63%
     if (widgetFamily === "accessoryInline") {
       return {
         type: "widget", refreshAfter: refreshAfter(REFRESH_MS),
         children: [{
           type: "text",
-          text: `${c1.symbol} $${lockPrice(c1.price)} ${sign(c1.change)}`,
+          text: `${c1.symbol} ${lockPrice(c1.price)} ${sign(c1.change)}`,
           font: { size: "caption1", weight: "medium" },
           maxLines: 1, minScale: 0.5
         }]
@@ -249,7 +249,7 @@ export default async function(ctx) {
       children: [
         { type: "text", text: coin.symbol, font: { size: "caption2", weight: "medium" }, textColor: SUB, maxLines: 1 },
         { type: "spacer" },
-        { type: "text", text: `$${lockPrice(coin.price)}`, font: { size: "caption1", weight: "bold" }, maxLines: 1, minScale: 0.6 },
+        { type: "text", text: `${lockPrice(coin.price)}`, font: { size: "caption1", weight: "bold" }, maxLines: 1, minScale: 0.6 },
         { type: "text", text: sign(coin.change), font: { size: "caption2" }, textColor: SUB, maxLines: 1, minScale: 0.6 }
       ]
     });
