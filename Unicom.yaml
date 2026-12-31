@@ -1,6 +1,7 @@
 name: 中国联通 · 净化与签到
 description: 中国联通 App 去广告净化 + 每日多账号自动签到，内置净化开关与签到账号管理面板。开关也可在 App 内「我的 → 我的订单旁 → 净化设置」修改（App 内保存优先）；签到时间在模块设置里改。来源：Tag36/Surge 的 unicom.sgmodule（https://github.com/Tag36/Surge），脚本为原作者 unicom-ad-clean.js v1.3.2 与 unicom_sign.js v1.0.6，iBL3ND 适配 Egern 并自托管。
 author: Tag36 (iBL3ND适配Egern)
+icon: https://iili.io/nEuB6Jt.png
 compat_arguments:
   EnableSign: 'true'
   SignHour: '8'
